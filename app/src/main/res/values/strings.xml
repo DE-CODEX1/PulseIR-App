@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">PulseIR</string>
+    <string name="default_web_client_id" translatable="false">418449115656-nib9akic2v4ro9mmrqo3ojgkfrvlhjgf.apps.googleusercontent.com</string>
     <string name="nav_remote">Remote</string>
     <string name="nav_devices">Devices</string>
     <string name="nav_ir_lab">IR Lab</string>
