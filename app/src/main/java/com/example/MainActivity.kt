@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.DevicesOther
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.SettingsRemote
 import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.DevicesOther
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.SettingsRemote
@@ -41,6 +42,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -103,6 +105,7 @@ import com.example.ui.screens.IrLabScreen
 import com.example.ui.screens.RemoteDeckScreen
 import com.example.ui.screens.StealthAdminSheet
 import com.example.ui.screens.StealthPinPromptDialog
+import com.example.ui.screens.UniversalIrMatcherSheet
 import com.example.ui.theme.PulseIrTheme
 import com.example.update.AppUpdateUiState
 import com.example.update.PlayAppUpdateController
@@ -136,6 +139,9 @@ class MainActivity : ComponentActivity() {
       // Stealth Admin Trigger States
       var showStealthPinDialog by remember { mutableStateOf(false) }
       var showStealthAdminSheet by remember { mutableStateOf(false) }
+
+      // 62-Brand Universal Device Hub & Smart Matcher State
+      var showUniversalHubSheet by remember { mutableStateOf(false) }
 
       val snackbarHostState = remember { SnackbarHostState() }
       val coroutineScope = rememberCoroutineScope()
@@ -288,6 +294,12 @@ class MainActivity : ComponentActivity() {
           )
         }
 
+        if (showUniversalHubSheet) {
+          UniversalIrMatcherSheet(
+            onDismiss = { showUniversalHubSheet = false },
+          )
+        }
+
         val signedInUser = currentUser
         if (signedInUser == null) {
           AuthScreen()
@@ -338,6 +350,7 @@ class MainActivity : ComponentActivity() {
               snackbarHostState = snackbarHostState,
               viewModel = viewModel,
               onSecretTrigger = { showStealthPinDialog = true },
+              onOpenUniversalHub = { showUniversalHubSheet = true },
               onRefreshIrCatalog = { cloudViewModel.refreshIrCatalog() },
               onPublishActiveIrCatalog = { cloudViewModel.publishPresetToIrCatalog(uiState.activeDevice) },
               onSelectCloudIrRemote = { remote -> viewModel.selectCloudIrRemote(remote, switchToRemoteTab = true) },
@@ -557,6 +570,7 @@ fun PulseIrAppShell(
   snackbarHostState: SnackbarHostState,
   viewModel: PulseIrViewModel,
   onSecretTrigger: () -> Unit,
+  onOpenUniversalHub: () -> Unit,
   onRefreshIrCatalog: () -> Unit,
   onPublishActiveIrCatalog: () -> Unit,
   onSelectCloudIrRemote: (IrRemoteModel) -> Unit,
@@ -638,6 +652,7 @@ fun PulseIrAppShell(
             PulseIrTopBar(
               activeTab = uiState.activeTab,
               onSecretTrigger = onSecretTrigger,
+              onOpenUniversalHub = onOpenUniversalHub,
             )
           },
         ) { innerPadding ->
@@ -678,6 +693,7 @@ fun PulseIrAppShell(
           PulseIrTopBar(
             activeTab = uiState.activeTab,
             onSecretTrigger = onSecretTrigger,
+            onOpenUniversalHub = onOpenUniversalHub,
           )
         },
         bottomBar = {
@@ -739,6 +755,7 @@ fun PulseIrAppShell(
 private fun PulseIrTopBar(
   activeTab: PulseIrTab,
   onSecretTrigger: () -> Unit,
+  onOpenUniversalHub: () -> Unit,
 ) {
   val titleText =
     when (activeTab) {
@@ -781,6 +798,17 @@ private fun PulseIrTopBar(
                 }
               }
               .padding(horizontal = 12.dp, vertical = 2.dp),
+          )
+        }
+      }
+    },
+    actions = {
+      if (activeTab == PulseIrTab.REMOTE || activeTab == PulseIrTab.DEVICES) {
+        IconButton(onClick = onOpenUniversalHub) {
+          Icon(
+            imageVector = Icons.Rounded.AutoFixHigh,
+            contentDescription = "62-Brand Universal Device Hub",
+            tint = MaterialTheme.colorScheme.primary,
           )
         }
       }
