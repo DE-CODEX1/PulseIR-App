@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -34,6 +36,8 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -68,6 +72,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -122,6 +127,8 @@ class MainActivity : ComponentActivity() {
 
       val updateController = remember(context) { PlayAppUpdateController(context) }
       val updateState by updateController.updateState.collectAsStateWithLifecycle()
+      var dismissPopupForSession by remember { mutableStateOf(false) }
+
       val snackbarHostState = remember { SnackbarHostState() }
       val coroutineScope = rememberCoroutineScope()
       var hasNotifiedMissingIr by remember { mutableStateOf(false) }
@@ -138,22 +145,18 @@ class MainActivity : ComponentActivity() {
         rememberLauncherForActivityResult(
           contract = ActivityResultContracts.StartIntentSenderForResult()
         ) { result ->
-          val accepted = updateController.onUpdateFlowResult(result.resultCode)
-          if (!accepted) {
-            coroutineScope.launch {
-              snackbarHostState.currentSnackbarData?.dismiss()
-              snackbarHostState.showSnackbar(
-                message = "Update canceled. You can update anytime in IR Lab.",
-                duration = SnackbarDuration.Short,
-              )
-            }
-          }
+          updateController.onUpdateFlowResult(result.resultCode)
         }
 
-      LaunchedEffect(updateController, updateFlowLauncher) {
-        try {
-          updateController.checkAndAutoStartImmediateUpdate(updateFlowLauncher)
-        } catch (_: Exception) {
+      LaunchedEffect(updateController) {
+        updateController.checkForUpdate(silent = true)
+      }
+
+      LaunchedEffect(updateState) {
+        if (updateState is AppUpdateUiState.Downloading ||
+          updateState is AppUpdateUiState.DownloadedReadyToInstall
+        ) {
+          dismissPopupForSession = false
         }
       }
 
@@ -190,38 +193,19 @@ class MainActivity : ComponentActivity() {
         }
       }
 
-      DisposableEffect(lifecycleOwner, updateController, updateFlowLauncher) {
+      DisposableEffect(lifecycleOwner, updateController) {
         val observer = LifecycleEventObserver { _, event ->
           when (event) {
-            Lifecycle.Event.ON_START -> {
-              try {
-                updateController.registerListener()
-              } catch (_: Exception) {
-              }
-            }
-            Lifecycle.Event.ON_RESUME -> {
-              try {
-                updateController.resumeStalledUpdateIfNeeded(updateFlowLauncher)
-              } catch (_: Exception) {
-              }
-              viewModel.refreshHardwareInfo()
-            }
-            Lifecycle.Event.ON_STOP -> {
-              try {
-                updateController.unregisterListener()
-              } catch (_: Exception) {
-              }
-            }
+            Lifecycle.Event.ON_START -> updateController.registerListener()
+            Lifecycle.Event.ON_RESUME -> viewModel.refreshHardwareInfo()
+            Lifecycle.Event.ON_STOP -> updateController.unregisterListener()
             else -> Unit
           }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
           lifecycleOwner.lifecycle.removeObserver(observer)
-          try {
-            updateController.unregisterListener()
-          } catch (_: Exception) {
-          }
+          updateController.unregisterListener()
         }
       }
 
@@ -278,6 +262,16 @@ class MainActivity : ComponentActivity() {
       }
 
       PulseIrTheme(darkTheme = darkTheme) {
+        // Automatic In-App Update Popup Dialog
+        if (!dismissPopupForSession) {
+          AutoUpdatePopupDialog(
+            updateState = updateState,
+            onStartUpdate = { updateController.startDownloadAndInstall() },
+            onCompleteUpdate = { updateController.completeDownloadedUpdate() },
+            onDismiss = { dismissPopupForSession = true },
+          )
+        }
+
         val signedInUser = currentUser
         if (signedInUser == null) {
           AuthScreen()
@@ -390,14 +384,144 @@ class MainActivity : ComponentActivity() {
                   bluetoothPermissionLauncher.launch(required)
                 }
               },
-              onCheckForUpdate = { updateController.checkForUpdate(silent = false) },
-              onStartUpdate = { updateController.startUpdateFlow(updateFlowLauncher, preferImmediate = true) },
+              onCheckForUpdate = {
+                dismissPopupForSession = false
+                updateController.checkForUpdate(silent = false)
+              },
+              onStartUpdate = { updateController.startDownloadAndInstall() },
               onCompleteUpdate = { updateController.completeDownloadedUpdate() },
             )
           }
         }
       }
     }
+  }
+}
+
+@Composable
+private fun AutoUpdatePopupDialog(
+  updateState: AppUpdateUiState,
+  onStartUpdate: () -> Unit,
+  onCompleteUpdate: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  when (updateState) {
+    is AppUpdateUiState.UpdateAvailable -> {
+      AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+          Icon(
+            imageVector = Icons.Rounded.SystemUpdate,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(32.dp),
+          )
+        },
+        title = {
+          Text(
+            text = "New Update Available (v${updateState.versionName})",
+            fontWeight = FontWeight.Bold,
+          )
+        },
+        text = {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+              text = "Installed: v${BuildConfig.VERSION_NAME}  →  New: v${updateState.versionName}",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+              text = updateState.releaseNotes,
+              style = MaterialTheme.typography.bodyMedium,
+            )
+          }
+        },
+        confirmButton = {
+          Button(onClick = onStartUpdate) {
+            Text("Update Now")
+          }
+        },
+        dismissButton = {
+          TextButton(onClick = onDismiss) {
+            Text("Later")
+          }
+        },
+      )
+    }
+
+    is AppUpdateUiState.Downloading -> {
+      val pct = (updateState.progressFraction * 100).toInt()
+      AlertDialog(
+        onDismissRequest = {},
+        icon = {
+          Icon(
+            imageVector = Icons.Rounded.SystemUpdate,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(32.dp),
+          )
+        },
+        title = {
+          Text(text = "Downloading Update…", fontWeight = FontWeight.Bold)
+        },
+        text = {
+          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (updateState.totalBytesToDownload > 0L) {
+              LinearProgressIndicator(
+                progress = { updateState.progressFraction },
+                modifier = Modifier.fillMaxWidth(),
+              )
+              Text(
+                text = "$pct% downloaded",
+                style = MaterialTheme.typography.labelMedium,
+              )
+            } else {
+              LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+              Text(
+                text = "Downloading PulseIR APK…",
+                style = MaterialTheme.typography.labelMedium,
+              )
+            }
+          }
+        },
+        confirmButton = {},
+      )
+    }
+
+    AppUpdateUiState.DownloadedReadyToInstall -> {
+      AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+          Icon(
+            imageVector = Icons.Rounded.SystemUpdate,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(32.dp),
+          )
+        },
+        title = {
+          Text(text = "Update Ready to Install", fontWeight = FontWeight.Bold)
+        },
+        text = {
+          Text(
+            text = "Tap Install Update to upgrade PulseIR to the newest version without losing your saved remotes.",
+            style = MaterialTheme.typography.bodyMedium,
+          )
+        },
+        confirmButton = {
+          Button(onClick = onCompleteUpdate) {
+            Text("Install Update")
+          }
+        },
+        dismissButton = {
+          TextButton(onClick = onDismiss) {
+            Text("Later")
+          }
+        },
+      )
+    }
+
+    else -> Unit
   }
 }
 
@@ -599,10 +723,19 @@ private fun PulseIrTopBar(activeTab: PulseIrTab) {
 
   CenterAlignedTopAppBar(
     title = {
-      Text(
-        text = titleText,
-        style = MaterialTheme.typography.titleLarge,
-      )
+      Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+          text = titleText,
+          style = MaterialTheme.typography.titleLarge,
+        )
+        if (activeTab == PulseIrTab.REMOTE) {
+          Text(
+            text = "v${BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
     },
     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
       containerColor = MaterialTheme.colorScheme.background,
@@ -783,12 +916,12 @@ private fun PlayUpdateBanner(
             )
             val text =
               when (updateState) {
-                is AppUpdateUiState.UpdateAvailable -> "New PulseIR update available"
+                is AppUpdateUiState.UpdateAvailable -> "New PulseIR v${updateState.versionName} available"
                 is AppUpdateUiState.Downloading -> {
                   val pct = (updateState.progressFraction * 100).toInt()
                   if (updateState.totalBytesToDownload > 0L) "Downloading update ($pct%)…" else "Downloading update…"
                 }
-                AppUpdateUiState.DownloadedReadyToInstall -> stringResource(R.string.update_ready_banner)
+                AppUpdateUiState.DownloadedReadyToInstall -> "Update ready to install"
                 else -> ""
               }
             Text(
@@ -804,7 +937,7 @@ private fun PlayUpdateBanner(
                 onClick = onStartUpdate,
                 modifier = Modifier.testTag("banner_update_now_button"),
               ) {
-                Text(stringResource(R.string.update_download_button))
+                Text("Update")
               }
             }
             AppUpdateUiState.DownloadedReadyToInstall -> {
@@ -812,7 +945,7 @@ private fun PlayUpdateBanner(
                 onClick = onCompleteUpdate,
                 modifier = Modifier.testTag("banner_restart_install_button"),
               ) {
-                Text(stringResource(R.string.update_restart_button))
+                Text("Install")
               }
             }
             else -> Unit
