@@ -1,0 +1,76 @@
+{
+  "project_info": {
+    "project_number": "418449115656",
+    "project_id": "cobalt-deck-482404-g9",
+    "storage_bucket": "cobalt-deck-482404-g9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:418449115656:android:d6c84ba4bc78b29999dfbd",
+        "android_client_info": {
+          "package_name": "com.aistudio.pulseir.krvmqt"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "418449115656-hahp1tn2hglcoo9p3ijank581mremcu3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.pulseir.krvmqt",
+            "certificate_hash": "003802287fe4437cf4d68f8ad0988b05a6841061"
+          }
+        },
+        {
+          "client_id": "418449115656-nib9akic2v4ro9mmrqo3ojgkfrvlhjgf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCe12E61zgc-Mf-v0RDEm045W1bpDFFvCc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "418449115656-nib9akic2v4ro9mmrqo3ojgkfrvlhjgf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:418449115656:android:d40f6b85b1a487ea99dfbd",
+        "android_client_info": {
+          "package_name": "com.example.universalirremote"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "418449115656-nib9akic2v4ro9mmrqo3ojgkfrvlhjgf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCe12E61zgc-Mf-v0RDEm045W1bpDFFvCc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "418449115656-nib9akic2v4ro9mmrqo3ojgkfrvlhjgf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
