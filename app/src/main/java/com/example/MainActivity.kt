@@ -1,0 +1,779 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DevicesOther
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.SettingsRemote
+import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.material.icons.rounded.DevicesOther
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.cloud.CloudIrCatalogUiState
+import com.example.cloud.CloudRemoteRepository
+import com.example.cloud.CloudRemotesUiState
+import com.example.cloud.CloudSavedRemote
+import com.example.cloud.CloudSyncViewModel
+import com.example.cloud.GoogleAuthHelper
+import com.example.cloud.IrRemoteModel
+import com.example.connectivity.BluetoothRemoteController
+import com.example.ir.RemoteKey
+import com.example.ui.PulseIrTab
+import com.example.ui.PulseIrUiState
+import com.example.ui.PulseIrViewModel
+import com.example.ui.TransportMode
+import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.ConnectivityScreen
+import com.example.ui.screens.DevicesCatalogScreen
+import com.example.ui.screens.IrLabScreen
+import com.example.ui.screens.RemoteDeckScreen
+import com.example.ui.theme.PulseIrTheme
+import com.example.update.AppUpdateUiState
+import com.example.update.PlayAppUpdateController
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    enableEdgeToEdge()
+    setContent {
+      val context = LocalContext.current
+      val lifecycleOwner = LocalLifecycleOwner.current
+      val viewModel: PulseIrViewModel = viewModel()
+      val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+      val darkTheme = uiState.settings.darkThemeEnabled
+
+      val updateController = remember(context) { PlayAppUpdateController(context) }
+      val updateState by updateController.updateState.collectAsStateWithLifecycle()
+      val snackbarHostState = remember { SnackbarHostState() }
+      val coroutineScope = rememberCoroutineScope()
+      var hasNotifiedMissingIr by remember { mutableStateOf(false) }
+
+      val bluetoothPermissionLauncher =
+        rememberLauncherForActivityResult(
+          contract = ActivityResultContracts.RequestMultiplePermissions()
+        ) { grants ->
+          val allGranted = grants.values.all { it }
+          viewModel.onBluetoothPermissionsResult(allGranted)
+        }
+
+      val updateFlowLauncher =
+        rememberLauncherForActivityResult(
+          contract = ActivityResultContracts.StartIntentSenderForResult()
+        ) { result ->
+          val accepted = updateController.onUpdateFlowResult(result.resultCode)
+          if (!accepted) {
+            coroutineScope.launch {
+              snackbarHostState.currentSnackbarData?.dismiss()
+              snackbarHostState.showSnackbar(
+                message = "Update canceled. You can update anytime in IR Lab.",
+                duration = SnackbarDuration.Short,
+              )
+            }
+          }
+        }
+
+      LaunchedEffect(updateController, updateFlowLauncher) {
+        updateController.checkAndAutoStartImmediateUpdate(updateFlowLauncher)
+      }
+
+      LaunchedEffect(uiState.connectivityNoticeId) {
+        val notice = uiState.connectivityNotice ?: return@LaunchedEffect
+        if (uiState.connectivityNoticeId > 0L) {
+          snackbarHostState.currentSnackbarData?.dismiss()
+          snackbarHostState.showSnackbar(
+            message = notice,
+            duration = SnackbarDuration.Short,
+          )
+        }
+      }
+
+      LaunchedEffect(uiState.pulseTriggerId) {
+        val event = uiState.lastEvent ?: return@LaunchedEffect
+        val feedback =
+          when {
+            event.errorMessage != null -> event.errorMessage
+            uiState.transportMode == TransportMode.IR &&
+              !event.transmittedOnHardware &&
+              !hasNotifiedMissingIr -> {
+              hasNotifiedMissingIr = true
+              "No IR blaster detected on this phone — waveform preview shown."
+            }
+            else -> null
+          }
+        if (feedback != null) {
+          snackbarHostState.currentSnackbarData?.dismiss()
+          snackbarHostState.showSnackbar(
+            message = feedback,
+            duration = SnackbarDuration.Short,
+          )
+        }
+      }
+
+      DisposableEffect(lifecycleOwner, updateController, updateFlowLauncher) {
+        val observer = LifecycleEventObserver { _, event ->
+          when (event) {
+            Lifecycle.Event.ON_START -> updateController.registerListener()
+            Lifecycle.Event.ON_RESUME -> {
+              updateController.resumeStalledUpdateIfNeeded(updateFlowLauncher)
+              viewModel.refreshHardwareInfo()
+            }
+            Lifecycle.Event.ON_STOP -> updateController.unregisterListener()
+            else -> Unit
+          }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+          lifecycleOwner.lifecycle.removeObserver(observer)
+          updateController.unregisterListener()
+        }
+      }
+
+      SideEffect {
+        val barStyle =
+          if (darkTheme) {
+            SystemBarStyle.dark(Color.Transparent.toArgb())
+          } else {
+            SystemBarStyle.light(Color.Transparent.toArgb(), Color.Transparent.toArgb())
+          }
+        enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+      }
+
+      var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+
+      DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+          currentUser = firebaseAuth.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose {
+          Firebase.auth.removeAuthStateListener(listener)
+        }
+      }
+
+      PulseIrTheme(darkTheme = darkTheme) {
+        val signedInUser = currentUser
+        if (signedInUser == null) {
+          AuthScreen()
+        } else {
+          val uid = signedInUser.uid
+          key(uid) {
+            val appContext = context.applicationContext
+            val cloudViewModel: CloudSyncViewModel =
+              viewModel(
+                key = uid,
+                factory = viewModelFactory {
+                  initializer {
+                    CloudSyncViewModel(
+                      repository = CloudRemoteRepository(appContext),
+                      userId = uid,
+                    )
+                  }
+                },
+              )
+            val cloudState by cloudViewModel.remotesState.collectAsStateWithLifecycle()
+            val isCloudSaving by cloudViewModel.isSaving.collectAsStateWithLifecycle()
+            val cloudIrCatalogState by cloudViewModel.cloudIrCatalogState.collectAsStateWithLifecycle()
+            val isPublishingIrCatalog by cloudViewModel.isPublishingCatalog.collectAsStateWithLifecycle()
+            val cloudNotice by cloudViewModel.cloudNotice.collectAsStateWithLifecycle()
+            val cloudNoticeId by cloudViewModel.cloudNoticeId.collectAsStateWithLifecycle()
+
+            LaunchedEffect(cloudNoticeId) {
+              val msg = cloudNotice ?: return@LaunchedEffect
+              if (cloudNoticeId > 0L) {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                  message = msg,
+                  duration = SnackbarDuration.Short,
+                )
+              }
+            }
+
+            PulseIrAppShell(
+              uiState = uiState,
+              updateState = updateState,
+              currentUserId = uid,
+              cloudState = cloudState,
+              isCloudSaving = isCloudSaving,
+              cloudIrCatalogState = cloudIrCatalogState,
+              isPublishingIrCatalog = isPublishingIrCatalog,
+              userDisplayName = signedInUser.displayName,
+              userEmail = signedInUser.email,
+              snackbarHostState = snackbarHostState,
+              viewModel = viewModel,
+              onRefreshIrCatalog = { cloudViewModel.refreshIrCatalog() },
+              onPublishActiveIrCatalog = { cloudViewModel.publishPresetToIrCatalog(uiState.activeDevice) },
+              onSelectCloudIrRemote = { remote -> viewModel.selectCloudIrRemote(remote, switchToRemoteTab = true) },
+              onTestCloudIrPower = { remote -> viewModel.transmitCloudIrRemotePower(remote) },
+              onDeleteCloudIrRemote = { remote -> cloudViewModel.deleteFromIrCatalog(remote) },
+              onSaveCurrentToCloud = {
+                when (uiState.transportMode) {
+                  TransportMode.IR -> cloudViewModel.saveIrPreset(uiState.activeDevice)
+                  TransportMode.WIFI -> {
+                    val selected = uiState.selectedWifiDevice
+                    if (selected != null) {
+                      cloudViewModel.saveWifiDevice(
+                        device = selected,
+                        endpoint = uiState.customWifiEndpoint,
+                        method = uiState.customWifiMethod,
+                      )
+                    } else {
+                      cloudViewModel.saveWifiProfile(
+                        name = "${uiState.manualWifiProtocol.displayName} (${uiState.manualWifiHost})",
+                        host = uiState.manualWifiHost,
+                        port = uiState.manualWifiPort.toIntOrNull() ?: 80,
+                        protocolName = uiState.manualWifiProtocol.name,
+                        endpoint = uiState.customWifiEndpoint,
+                        method = uiState.customWifiMethod,
+                      )
+                    }
+                  }
+                  TransportMode.BLUETOOTH -> {
+                    val connected = uiState.connectedBluetoothDevice
+                    if (connected != null) {
+                      cloudViewModel.saveBleDevice(
+                        device = connected,
+                        serviceUuid = uiState.bleServiceUuid,
+                        charUuid = uiState.bleCharUuid,
+                        payload = uiState.bleCommandPayload,
+                      )
+                    } else {
+                      cloudViewModel.saveBleProfile(
+                        name = "BLE ${uiState.bleManualMac}",
+                        mac = uiState.bleManualMac,
+                        serviceUuid = uiState.bleServiceUuid,
+                        charUuid = uiState.bleCharUuid,
+                        payload = uiState.bleCommandPayload,
+                      )
+                    }
+                  }
+                }
+              },
+              onApplyCloudRemote = { remote -> viewModel.applyCloudSavedRemote(remote) },
+              onDeleteCloudRemote = { remote -> cloudViewModel.deleteRemote(remote) },
+              onSignOut = {
+                coroutineScope.launch {
+                  GoogleAuthHelper.signOut(context)
+                }
+              },
+              onRequestBluetoothPermissions = {
+                val required = BluetoothRemoteController.requiredRuntimePermissions()
+                if (required.isEmpty()) {
+                  viewModel.onBluetoothPermissionsResult(true)
+                } else {
+                  bluetoothPermissionLauncher.launch(required)
+                }
+              },
+              onCheckForUpdate = { updateController.checkForUpdate(silent = false) },
+              onStartUpdate = { updateController.startUpdateFlow(updateFlowLauncher, preferImmediate = true) },
+              onCompleteUpdate = { updateController.completeDownloadedUpdate() },
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PulseIrAppShell(
+  uiState: PulseIrUiState,
+  updateState: AppUpdateUiState,
+  currentUserId: String,
+  cloudState: CloudRemotesUiState,
+  isCloudSaving: Boolean,
+  cloudIrCatalogState: CloudIrCatalogUiState,
+  isPublishingIrCatalog: Boolean,
+  userDisplayName: String?,
+  userEmail: String?,
+  snackbarHostState: SnackbarHostState,
+  viewModel: PulseIrViewModel,
+  onRefreshIrCatalog: () -> Unit,
+  onPublishActiveIrCatalog: () -> Unit,
+  onSelectCloudIrRemote: (IrRemoteModel) -> Unit,
+  onTestCloudIrPower: (IrRemoteModel) -> Unit,
+  onDeleteCloudIrRemote: (IrRemoteModel) -> Unit,
+  onSaveCurrentToCloud: () -> Unit,
+  onApplyCloudRemote: (CloudSavedRemote) -> Unit,
+  onDeleteCloudRemote: (CloudSavedRemote) -> Unit,
+  onSignOut: () -> Unit,
+  onRequestBluetoothPermissions: () -> Unit,
+  onCheckForUpdate: () -> Unit,
+  onStartUpdate: () -> Unit,
+  onCompleteUpdate: () -> Unit,
+) {
+  if (uiState.activeTab != PulseIrTab.REMOTE) {
+    BackHandler {
+      viewModel.selectTab(PulseIrTab.REMOTE)
+    }
+  }
+
+  val navItems = listOf(
+    Triple(
+      PulseIrTab.REMOTE,
+      stringResource(R.string.nav_remote),
+      Icons.Rounded.SettingsRemote to Icons.Outlined.SettingsRemote,
+    ),
+    Triple(
+      PulseIrTab.CONNECT,
+      stringResource(R.string.nav_connect),
+      Icons.Rounded.WifiTethering to Icons.Outlined.WifiTethering,
+    ),
+    Triple(
+      PulseIrTab.DEVICES,
+      stringResource(R.string.nav_devices),
+      Icons.Rounded.DevicesOther to Icons.Outlined.DevicesOther,
+    ),
+    Triple(
+      PulseIrTab.LAB,
+      stringResource(R.string.nav_ir_lab),
+      Icons.Rounded.Memory to Icons.Outlined.Memory,
+    ),
+  )
+
+  BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val useNavigationRail = maxWidth >= 600.dp
+
+    if (useNavigationRail) {
+      Row(
+        modifier = Modifier
+          .fillMaxSize()
+          .windowInsetsPadding(WindowInsets.safeDrawing),
+      ) {
+        NavigationRail(
+          modifier = Modifier.fillMaxHeight(),
+          containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+          navItems.forEach { (tab, label, icons) ->
+            val selected = uiState.activeTab == tab
+            NavigationRailItem(
+              selected = selected,
+              onClick = { viewModel.selectTab(tab) },
+              modifier = Modifier.testTag("nav_rail_${tab.route}"),
+              icon = {
+                Icon(
+                  imageVector = if (selected) icons.first else icons.second,
+                  contentDescription = label,
+                )
+              },
+              label = { Text(label) },
+            )
+          }
+        }
+
+        Scaffold(
+          modifier = Modifier.weight(1f),
+          contentWindowInsets = WindowInsets(0, 0, 0, 0),
+          snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+          topBar = {
+            PulseIrTopBar(activeTab = uiState.activeTab)
+          },
+        ) { innerPadding ->
+          PulseIrScreenContent(
+            uiState = uiState,
+            updateState = updateState,
+            currentUserId = currentUserId,
+            cloudState = cloudState,
+            isCloudSaving = isCloudSaving,
+            cloudIrCatalogState = cloudIrCatalogState,
+            isPublishingIrCatalog = isPublishingIrCatalog,
+            userDisplayName = userDisplayName,
+            userEmail = userEmail,
+            viewModel = viewModel,
+            onRefreshIrCatalog = onRefreshIrCatalog,
+            onPublishActiveIrCatalog = onPublishActiveIrCatalog,
+            onSelectCloudIrRemote = onSelectCloudIrRemote,
+            onTestCloudIrPower = onTestCloudIrPower,
+            onDeleteCloudIrRemote = onDeleteCloudIrRemote,
+            onSaveCurrentToCloud = onSaveCurrentToCloud,
+            onApplyCloudRemote = onApplyCloudRemote,
+            onDeleteCloudRemote = onDeleteCloudRemote,
+            onSignOut = onSignOut,
+            onRequestBluetoothPermissions = onRequestBluetoothPermissions,
+            onCheckForUpdate = onCheckForUpdate,
+            onStartUpdate = onStartUpdate,
+            onCompleteUpdate = onCompleteUpdate,
+            modifier = Modifier.padding(innerPadding),
+          )
+        }
+      }
+    } else {
+      Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+          PulseIrTopBar(activeTab = uiState.activeTab)
+        },
+        bottomBar = {
+          NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 2.dp,
+          ) {
+            navItems.forEach { (tab, label, icons) ->
+              val selected = uiState.activeTab == tab
+              NavigationBarItem(
+                selected = selected,
+                onClick = { viewModel.selectTab(tab) },
+                modifier = Modifier.testTag("nav_bar_${tab.route}"),
+                icon = {
+                  Icon(
+                    imageVector = if (selected) icons.first else icons.second,
+                    contentDescription = label,
+                  )
+                },
+                label = { Text(label) },
+              )
+            }
+          }
+        },
+      ) { innerPadding ->
+        PulseIrScreenContent(
+          uiState = uiState,
+          updateState = updateState,
+          currentUserId = currentUserId,
+          cloudState = cloudState,
+          isCloudSaving = isCloudSaving,
+          cloudIrCatalogState = cloudIrCatalogState,
+          isPublishingIrCatalog = isPublishingIrCatalog,
+          userDisplayName = userDisplayName,
+          userEmail = userEmail,
+          viewModel = viewModel,
+          onRefreshIrCatalog = onRefreshIrCatalog,
+          onPublishActiveIrCatalog = onPublishActiveIrCatalog,
+          onSelectCloudIrRemote = onSelectCloudIrRemote,
+          onTestCloudIrPower = onTestCloudIrPower,
+          onDeleteCloudIrRemote = onDeleteCloudIrRemote,
+          onSaveCurrentToCloud = onSaveCurrentToCloud,
+          onApplyCloudRemote = onApplyCloudRemote,
+          onDeleteCloudRemote = onDeleteCloudRemote,
+          onSignOut = onSignOut,
+          onRequestBluetoothPermissions = onRequestBluetoothPermissions,
+          onCheckForUpdate = onCheckForUpdate,
+          onStartUpdate = onStartUpdate,
+          onCompleteUpdate = onCompleteUpdate,
+          modifier = Modifier.padding(innerPadding),
+        )
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PulseIrTopBar(activeTab: PulseIrTab) {
+  val titleText =
+    when (activeTab) {
+      PulseIrTab.REMOTE -> stringResource(R.string.app_name)
+      PulseIrTab.CONNECT -> stringResource(R.string.nav_connect)
+      PulseIrTab.DEVICES -> stringResource(R.string.nav_devices)
+      PulseIrTab.LAB -> stringResource(R.string.nav_ir_lab)
+    }
+
+  CenterAlignedTopAppBar(
+    title = {
+      Text(
+        text = titleText,
+        style = MaterialTheme.typography.titleLarge,
+      )
+    },
+    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+      containerColor = MaterialTheme.colorScheme.background,
+      titleContentColor = MaterialTheme.colorScheme.onBackground,
+    ),
+  )
+}
+
+@Composable
+private fun PulseIrScreenContent(
+  uiState: PulseIrUiState,
+  updateState: AppUpdateUiState,
+  currentUserId: String,
+  cloudState: CloudRemotesUiState,
+  isCloudSaving: Boolean,
+  cloudIrCatalogState: CloudIrCatalogUiState,
+  isPublishingIrCatalog: Boolean,
+  userDisplayName: String?,
+  userEmail: String?,
+  viewModel: PulseIrViewModel,
+  onRefreshIrCatalog: () -> Unit,
+  onPublishActiveIrCatalog: () -> Unit,
+  onSelectCloudIrRemote: (IrRemoteModel) -> Unit,
+  onTestCloudIrPower: (IrRemoteModel) -> Unit,
+  onDeleteCloudIrRemote: (IrRemoteModel) -> Unit,
+  onSaveCurrentToCloud: () -> Unit,
+  onApplyCloudRemote: (CloudSavedRemote) -> Unit,
+  onDeleteCloudRemote: (CloudSavedRemote) -> Unit,
+  onSignOut: () -> Unit,
+  onRequestBluetoothPermissions: () -> Unit,
+  onCheckForUpdate: () -> Unit,
+  onStartUpdate: () -> Unit,
+  onCompleteUpdate: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier = modifier.fillMaxSize()) {
+    PlayUpdateBanner(
+      updateState = updateState,
+      onStartUpdate = onStartUpdate,
+      onCompleteUpdate = onCompleteUpdate,
+    )
+
+    Box(modifier = Modifier.weight(1f)) {
+      val cloudIrRemotesList =
+        (cloudIrCatalogState as? CloudIrCatalogUiState.Success)?.remotes.orEmpty()
+
+      when (uiState.activeTab) {
+        PulseIrTab.REMOTE -> RemoteDeckScreen(
+          uiState = uiState,
+          cloudIrRemotes = cloudIrRemotesList,
+          onPressKey = { key -> viewModel.pressRemoteKey(key) },
+          onSelectDevice = { preset -> viewModel.selectDevice(preset, switchToRemoteTab = false) },
+          onSelectCloudIrRemote = { remote -> viewModel.selectCloudIrRemote(remote, switchToRemoteTab = false) },
+          onTogglePin = { id -> viewModel.togglePinDevice(id) },
+          onOpenDevicesCatalog = { viewModel.selectTab(PulseIrTab.DEVICES) },
+          onOpenConnectTab = { viewModel.selectTab(PulseIrTab.CONNECT) },
+          onSelectTransportMode = { mode -> viewModel.selectTransportMode(mode) },
+          onToggleNumpad = { visible -> viewModel.setNumpadVisible(visible) },
+        )
+        PulseIrTab.CONNECT -> ConnectivityScreen(
+          uiState = uiState,
+          onRefreshStatus = { viewModel.refreshHardwareInfo() },
+          onScanWifi = { viewModel.scanWifiDevices() },
+          onSelectWifiDevice = { device -> viewModel.selectWifiDevice(device, switchToRemote = true) },
+          onDisconnectWifi = { viewModel.disconnectWifiDevice() },
+          onManualHostChange = { viewModel.updateManualWifiHost(it) },
+          onManualPortChange = { viewModel.updateManualWifiPort(it) },
+          onManualProtocolChange = { viewModel.updateManualWifiProtocol(it) },
+          onConnectManualWifi = { viewModel.connectManualWifiDevice() },
+          onCustomEndpointChange = { viewModel.updateCustomWifiEndpoint(it) },
+          onCustomMethodChange = { viewModel.updateCustomWifiMethod(it) },
+          onApplyWifiPreset = { endpoint, method -> viewModel.applyWifiHttpPreset(endpoint, method) },
+          onSendCustomHttpCommand = { viewModel.sendCustomWifiHttpCommand() },
+          onRequestBluetoothPermissions = onRequestBluetoothPermissions,
+          onStartBluetoothScan = { viewModel.startBluetoothScan() },
+          onStopBluetoothScan = { viewModel.stopBluetoothScan() },
+          onConnectBluetooth = { device -> viewModel.connectBluetoothDevice(device) },
+          onDisconnectBluetooth = { viewModel.disconnectBluetoothDevice() },
+          onBleManualMacChange = { viewModel.updateBleManualMac(it) },
+          onConnectBleByMac = { viewModel.connectBluetoothByMac() },
+          onSelectBleTarget = { viewModel.selectBleWritableTarget(it) },
+          onBleServiceUuidChange = { viewModel.updateBleServiceUuid(it) },
+          onBleCharUuidChange = { viewModel.updateBleCharUuid(it) },
+          onBlePayloadChange = { viewModel.updateBleCommandPayload(it) },
+          onTriggerBleBulbPreset = { turnOn -> viewModel.triggerBleSmartBulbPreset(turnOn) },
+          onSendBleGattCommand = { viewModel.sendCustomBleGattCommand() },
+        )
+        PulseIrTab.DEVICES -> DevicesCatalogScreen(
+          uiState = uiState,
+          currentUserId = currentUserId,
+          cloudState = cloudState,
+          isCloudSaving = isCloudSaving,
+          cloudIrCatalogState = cloudIrCatalogState,
+          isPublishingIrCatalog = isPublishingIrCatalog,
+          onSaveCurrentToCloud = onSaveCurrentToCloud,
+          onApplyCloudRemote = onApplyCloudRemote,
+          onDeleteCloudRemote = onDeleteCloudRemote,
+          onRefreshIrCatalog = onRefreshIrCatalog,
+          onPublishActiveIrCatalog = onPublishActiveIrCatalog,
+          onSelectCloudIrRemote = onSelectCloudIrRemote,
+          onTestCloudIrPower = onTestCloudIrPower,
+          onDeleteCloudIrRemote = onDeleteCloudIrRemote,
+          onSearchChange = { viewModel.setSearchQuery(it) },
+          onSelectCategory = { viewModel.selectCategoryFilter(it) },
+          onSelectDevice = { preset -> viewModel.selectDevice(preset, switchToRemoteTab = true) },
+          onTestPower = { preset -> viewModel.pressRemoteKey(RemoteKey.POWER, targetDevice = preset) },
+          onTogglePin = { id -> viewModel.togglePinDevice(id) },
+        )
+        PulseIrTab.LAB -> IrLabScreen(
+          uiState = uiState,
+          updateState = updateState,
+          userDisplayName = userDisplayName,
+          userEmail = userEmail,
+          onSignOut = onSignOut,
+          onCheckForUpdate = onCheckForUpdate,
+          onStartUpdate = onStartUpdate,
+          onCompleteUpdate = onCompleteUpdate,
+          onRefreshHardware = { viewModel.refreshHardwareInfo() },
+          onCustomInputChange = { viewModel.updateCustomInputText(it) },
+          onCarrierChange = { viewModel.updateCustomCarrierHz(it) },
+          onLoadSamplePronto = { viewModel.loadSamplePronto() },
+          onLoadSampleRaw = { viewModel.loadSampleRaw() },
+          onTransmitCustom = { viewModel.transmitCustomInput() },
+          onReplayEvent = { event -> viewModel.replayEvent(event) },
+          onClearHistory = { viewModel.clearHistory() },
+          onToggleHaptics = { viewModel.setHapticsEnabled(it) },
+          onToggleRepeatBoost = { viewModel.setRepeatBoostEnabled(it) },
+          onToggleDarkTheme = { viewModel.setDarkThemeEnabled(it) },
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun PlayUpdateBanner(
+  updateState: AppUpdateUiState,
+  onStartUpdate: () -> Unit,
+  onCompleteUpdate: () -> Unit,
+) {
+  val visible =
+    updateState is AppUpdateUiState.UpdateAvailable ||
+      updateState is AppUpdateUiState.Downloading ||
+      updateState is AppUpdateUiState.DownloadedReadyToInstall
+
+  AnimatedVisibility(visible = visible) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 6.dp)
+        .testTag("play_update_banner"),
+      shape = RoundedCornerShape(16.dp),
+      color = colorScheme.secondaryContainer,
+      border = BorderStroke(1.dp, colorScheme.secondary.copy(alpha = 0.45f)),
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.SystemUpdate,
+              contentDescription = null,
+              tint = colorScheme.onSecondaryContainer,
+              modifier = Modifier.size(18.dp),
+            )
+            val text =
+              when (updateState) {
+                is AppUpdateUiState.UpdateAvailable -> "New PulseIR update available"
+                is AppUpdateUiState.Downloading -> {
+                  val pct = (updateState.progressFraction * 100).toInt()
+                  if (updateState.totalBytesToDownload > 0L) "Downloading update ($pct%)…" else "Downloading update…"
+                }
+                AppUpdateUiState.DownloadedReadyToInstall -> stringResource(R.string.update_ready_banner)
+                else -> ""
+              }
+            Text(
+              text = text,
+              style = MaterialTheme.typography.labelLarge,
+              color = colorScheme.onSecondaryContainer,
+            )
+          }
+
+          when (updateState) {
+            is AppUpdateUiState.UpdateAvailable -> {
+              TextButton(
+                onClick = onStartUpdate,
+                modifier = Modifier.testTag("banner_update_now_button"),
+              ) {
+                Text(stringResource(R.string.update_download_button))
+              }
+            }
+            AppUpdateUiState.DownloadedReadyToInstall -> {
+              TextButton(
+                onClick = onCompleteUpdate,
+                modifier = Modifier.testTag("banner_restart_install_button"),
+              ) {
+                Text(stringResource(R.string.update_restart_button))
+              }
+            }
+            else -> Unit
+          }
+        }
+
+        if (updateState is AppUpdateUiState.Downloading) {
+          if (updateState.totalBytesToDownload > 0L) {
+            LinearProgressIndicator(
+              progress = { updateState.progressFraction },
+              modifier = Modifier.fillMaxWidth(),
+            )
+          } else {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+          }
+        }
+      }
+    }
+  }
+}

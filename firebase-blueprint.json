@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "SavedRemote": {
+      "title": "Saved Remote Profile",
+      "description": "A user-owned IR, Wi-Fi HTTP, or Bluetooth BLE GATT remote configuration synced to Cloud Firestore.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "User-facing label for the saved remote profile (1 to 80 characters)."
+        },
+        "transportType": {
+          "type": "string",
+          "enum": ["IR", "WIFI", "BLUETOOTH"],
+          "description": "Hardware transport used by this remote profile."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Compact metadata summary shown on the saved remote card (0 to 120 characters)."
+        },
+        "presetId": {
+          "type": "string",
+          "description": "Optional bundled IR device catalog preset identifier."
+        },
+        "wifiHost": {
+          "type": "string",
+          "description": "Optional local network IP or hostname for Wi-Fi HTTP control."
+        },
+        "wifiPort": {
+          "type": "integer",
+          "description": "Optional TCP port (1 to 65535) for Wi-Fi HTTP control."
+        },
+        "wifiProtocol": {
+          "type": "string",
+          "description": "Optional Wi-Fi Smart TV / IoT protocol enum name."
+        },
+        "wifiEndpoint": {
+          "type": "string",
+          "description": "Optional HTTP endpoint path (e.g. /power/toggle or /cm?cmnd=Power%20TOGGLE)."
+        },
+        "wifiMethod": {
+          "type": "string",
+          "enum": ["GET", "POST"],
+          "description": "Optional HTTP request method."
+        },
+        "bleMac": {
+          "type": "string",
+          "description": "Optional Bluetooth MAC address for BLE GATT devices."
+        },
+        "bleServiceUuid": {
+          "type": "string",
+          "description": "Optional BLE GATT service UUID."
+        },
+        "bleCharUuid": {
+          "type": "string",
+          "description": "Optional BLE GATT writable characteristic UUID."
+        },
+        "blePayload": {
+          "type": "string",
+          "description": "Optional default hex command payload (e.g. CC 23 33)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the remote was saved (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the remote was last updated."
+        }
+      },
+      "required": ["name", "transportType", "subtitle", "createdAt", "updatedAt"]
+    },
+    "IrRemoteModel": {
+      "title": "Cloud IR Remote Definition",
+      "description": "A shared IR remote stored in the cloud ir_remotes collection with carrier frequency and a buttons map of key names (POWER, MUTE, VOL_UP, VOL_DOWN, CH_UP, CH_DOWN, UP, DOWN, LEFT, RIGHT, OK) to microsecond PWM arrays.",
+      "type": "object",
+      "properties": {
+        "brand": {
+          "type": "string",
+          "description": "Manufacturer brand name (1 to 60 characters)."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Optional appliance model or display name (0 to 80 characters)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["TV", "AC", "SET_TOP_BOX", "AUDIO", "FAN", "PROJECTOR"],
+          "description": "Appliance category."
+        },
+        "protocol": {
+          "type": "string",
+          "description": "Optional IR encoding protocol label (e.g. SAMSUNG32, NEC, SONY_SIRC, RC5, RAW)."
+        },
+        "frequency": {
+          "type": "integer",
+          "description": "IR carrier frequency in Hz (20000 to 60000)."
+        },
+        "buttons": {
+          "type": "object",
+          "description": "Map from button key (e.g. POWER, MUTE, VOL_UP, OK) to microsecond mark/space pulse arrays."
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who published this IR remote."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when published (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["brand", "category", "frequency", "buttons", "authorUid", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/saved_remotes/{remoteId}": {
+      "schema": { "$ref": "#/entities/SavedRemote" },
+      "description": "Private collection of cloud-synced IR, Wi-Fi, and Bluetooth remote profiles owned by userId."
+    },
+    "/ir_remotes/{remoteId}": {
+      "schema": { "$ref": "#/entities/IrRemoteModel" },
+      "description": "Shared cloud IR remote catalog readable by all authenticated users and writable by each entry's author."
+    }
+  }
+}

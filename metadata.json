@@ -1,0 +1,6 @@
+{
+  "name": "PulseIR",
+  "description": "Universal infrared remote control and IR signal lab using Android ConsumerIrManager for TVs, ACs, set-top boxes, audio systems, and fans.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

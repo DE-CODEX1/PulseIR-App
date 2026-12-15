@@ -1,0 +1,61 @@
+<resources>
+    <string name="app_name">PulseIR</string>
+    <string name="nav_remote">Remote</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_ir_lab">IR Lab</string>
+
+    <string name="status_ir_ready">IR Blaster Ready</string>
+    <string name="status_ir_unavailable">No IR Blaster Hardware</string>
+    <string name="status_signal_sent">Transmitted via IR</string>
+    <string name="status_signal_preview">Previewed (No IR Emitter)</string>
+
+    <string name="cd_power_button">Power</string>
+    <string name="cd_input_button">Source Input</string>
+    <string name="cd_mute_button">Mute</string>
+    <string name="cd_volume_up">Volume Up</string>
+    <string name="cd_volume_down">Volume Down</string>
+    <string name="cd_channel_up">Channel Up</string>
+    <string name="cd_channel_down">Channel Down</string>
+    <string name="cd_dpad_up">Navigate Up</string>
+    <string name="cd_dpad_down">Navigate Down</string>
+    <string name="cd_dpad_left">Navigate Left</string>
+    <string name="cd_dpad_right">Navigate Right</string>
+    <string name="cd_dpad_ok">Select OK</string>
+    <string name="cd_numpad_button">Open Number Pad</string>
+    <string name="cd_pin_device">Pin Device</string>
+    <string name="cd_unpin_device">Unpin Device</string>
+    <string name="cd_hero_banner">Infrared remote control studio banner</string>
+    <string name="cd_close_dialog">Close</string>
+
+    <string name="devices_search_placeholder">Search brand or category…</string>
+    <string name="devices_empty_title">No matching devices</string>
+    <string name="devices_empty_subtitle">Try searching Samsung, LG, Sony, Walton, Daikin, or Gree.</string>
+
+    <string name="lab_pronto_label">Pronto Hex or Raw Microseconds (µs)</string>
+    <string name="lab_transmit_button">Transmit IR Burst</string>
+    <string name="lab_load_sample_pronto">Load NEC Pronto Sample</string>
+    <string name="lab_load_sample_raw">Load Raw µs Sample</string>
+    <string name="lab_clear_log">Clear Log</string>
+    <string name="lab_empty_log">No IR bursts sent yet. Tap any remote key or fire a custom burst above.</string>
+    <string name="nav_connect">Connect</string>
+    <string name="update_section_title">Google Play App Updates</string>
+    <string name="update_check_button">Check for Updates</string>
+    <string name="update_download_button">Update Now</string>
+    <string name="update_restart_button">Restart &amp; Install</string>
+    <string name="update_ready_banner">New version downloaded and ready to install.</string>
+    <string name="wifi_scan_button">Scan Wi-Fi TVs</string>
+    <string name="wifi_scanning_label">Scanning LAN (SSDP + mDNS)…</string>
+    <string name="wifi_manual_connect">Connect by IP</string>
+    <string name="bt_grant_permission">Grant Bluetooth Permission</string>
+    <string name="bt_scan_button">Scan Bluetooth</string>
+    <string name="bt_scanning_label">Scanning nearby devices…</string>
+    <string name="auth_google_sign_in">Sign in with Google</string>
+    <string name="auth_sign_out">Sign Out</string>
+    <string name="auth_privacy_note">Your saved remotes are stored privately in your Firebase account.</string>
+    <string name="cloud_synced_remotes_title">Cloud Synced Remotes</string>
+    <string name="cloud_save_current_button">Save Active</string>
+    <string name="cloud_empty_remotes_hint">Tap Save Active to back up your current IR, Wi-Fi HTTP, or Bluetooth remote configuration to the cloud.</string>
+    <string name="cloud_ir_catalog_title">Cloud IR Catalog (ir_remotes)</string>
+    <string name="cloud_ir_catalog_publish">Publish Active</string>
+    <string name="cloud_ir_catalog_empty">No remotes in ir_remotes yet. Tap Publish Active to upload your current IR preset with real PWM pulse codes.</string>
+</resources>

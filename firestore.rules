@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Zero-trust default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidSavedRemote(data) {
+      return data.keys().hasAll(['name', 'transportType', 'subtitle', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'name',
+          'transportType',
+          'subtitle',
+          'presetId',
+          'wifiHost',
+          'wifiPort',
+          'wifiProtocol',
+          'wifiEndpoint',
+          'wifiMethod',
+          'bleMac',
+          'bleServiceUuid',
+          'bleCharUuid',
+          'blePayload',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.transportType in ['IR', 'WIFI', 'BLUETOOTH']
+        && data.subtitle is string && data.subtitle.size() <= 120
+        && isOptionalString(data, 'presetId', 64)
+        && isOptionalString(data, 'wifiHost', 100)
+        && (!('wifiPort' in data) || (data.wifiPort is int && data.wifiPort >= 1 && data.wifiPort <= 65535))
+        && isOptionalString(data, 'wifiProtocol', 40)
+        && isOptionalString(data, 'wifiEndpoint', 200)
+        && (!('wifiMethod' in data) || data.wifiMethod in ['GET', 'POST'])
+        && isOptionalString(data, 'bleMac', 32)
+        && isOptionalString(data, 'bleServiceUuid', 64)
+        && isOptionalString(data, 'bleCharUuid', 64)
+        && isOptionalString(data, 'blePayload', 120)
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidIrRemote(data) {
+      return data.keys().hasAll([
+          'brand',
+          'category',
+          'frequency',
+          'buttons',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brand',
+          'deviceName',
+          'category',
+          'protocol',
+          'frequency',
+          'buttons',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60
+        && isOptionalString(data, 'deviceName', 80)
+        && data.category in ['TV', 'AC', 'SET_TOP_BOX', 'AUDIO', 'FAN', 'PROJECTOR']
+        && isOptionalString(data, 'protocol', 40)
+        && data.frequency is int && data.frequency >= 20000 && data.frequency <= 60000
+        && data.buttons is map && data.buttons.size() <= 32
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/saved_remotes/{remoteId} {
+      allow get: if isOwner(userId) && isValidId(remoteId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(remoteId)
+        && isValidSavedRemote(incoming());
+      allow update: if isOwner(userId)
+        && isValidId(remoteId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'transportType',
+          'subtitle',
+          'presetId',
+          'wifiHost',
+          'wifiPort',
+          'wifiProtocol',
+          'wifiEndpoint',
+          'wifiMethod',
+          'bleMac',
+          'bleServiceUuid',
+          'bleCharUuid',
+          'blePayload',
+          'updatedAt'
+        ])
+        && incoming().createdAt == existing().createdAt
+        && isValidSavedRemote(incoming());
+      allow delete: if isOwner(userId) && isValidId(remoteId);
+    }
+
+    match /ir_remotes/{remoteId} {
+      allow get: if isSignedIn() && isValidId(remoteId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn()
+        && isValidId(remoteId)
+        && incoming().authorUid == request.auth.uid
+        && isValidIrRemote(incoming());
+      allow update: if isSignedIn()
+        && isValidId(remoteId)
+        && existing().authorUid == request.auth.uid
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand',
+          'deviceName',
+          'category',
+          'protocol',
+          'frequency',
+          'buttons',
+          'updatedAt'
+        ])
+        && isValidIrRemote(incoming());
+      allow delete: if isSignedIn()
+        && isValidId(remoteId)
+        && existing().authorUid == request.auth.uid;
+    }
+  }
+}
