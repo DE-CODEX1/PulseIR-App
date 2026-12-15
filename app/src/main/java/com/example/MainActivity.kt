@@ -98,6 +98,7 @@ import com.example.ui.theme.PulseIrTheme
 import com.example.update.AppUpdateUiState
 import com.example.update.PlayAppUpdateController
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
@@ -105,6 +106,12 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    try {
+      if (FirebaseApp.getApps(this).isEmpty()) {
+        FirebaseApp.initializeApp(this)
+      }
+    } catch (_: Exception) {
+    }
     enableEdgeToEdge()
     setContent {
       val context = LocalContext.current
@@ -144,7 +151,10 @@ class MainActivity : ComponentActivity() {
         }
 
       LaunchedEffect(updateController, updateFlowLauncher) {
-        updateController.checkAndAutoStartImmediateUpdate(updateFlowLauncher)
+        try {
+          updateController.checkAndAutoStartImmediateUpdate(updateFlowLauncher)
+        } catch (_: Exception) {
+        }
       }
 
       LaunchedEffect(uiState.connectivityNoticeId) {
@@ -183,19 +193,35 @@ class MainActivity : ComponentActivity() {
       DisposableEffect(lifecycleOwner, updateController, updateFlowLauncher) {
         val observer = LifecycleEventObserver { _, event ->
           when (event) {
-            Lifecycle.Event.ON_START -> updateController.registerListener()
+            Lifecycle.Event.ON_START -> {
+              try {
+                updateController.registerListener()
+              } catch (_: Exception) {
+              }
+            }
             Lifecycle.Event.ON_RESUME -> {
-              updateController.resumeStalledUpdateIfNeeded(updateFlowLauncher)
+              try {
+                updateController.resumeStalledUpdateIfNeeded(updateFlowLauncher)
+              } catch (_: Exception) {
+              }
               viewModel.refreshHardwareInfo()
             }
-            Lifecycle.Event.ON_STOP -> updateController.unregisterListener()
+            Lifecycle.Event.ON_STOP -> {
+              try {
+                updateController.unregisterListener()
+              } catch (_: Exception) {
+              }
+            }
             else -> Unit
           }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
           lifecycleOwner.lifecycle.removeObserver(observer)
-          updateController.unregisterListener()
+          try {
+            updateController.unregisterListener()
+          } catch (_: Exception) {
+          }
         }
       }
 
@@ -209,15 +235,45 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
       }
 
-      var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-
-      DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-          currentUser = firebaseAuth.currentUser
+      val isFirebaseReady = remember {
+        try {
+          FirebaseApp.getApps(context).isNotEmpty() || FirebaseApp.initializeApp(context) != null
+        } catch (_: Exception) {
+          false
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose {
-          Firebase.auth.removeAuthStateListener(listener)
+      }
+
+      var currentUser by remember {
+        mutableStateOf(
+          if (isFirebaseReady) {
+            try {
+              Firebase.auth.currentUser
+            } catch (_: Exception) {
+              null
+            }
+          } else {
+            null
+          }
+        )
+      }
+
+      DisposableEffect(isFirebaseReady) {
+        if (!isFirebaseReady) {
+          onDispose {}
+        } else {
+          val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            currentUser = firebaseAuth.currentUser
+          }
+          try {
+            Firebase.auth.addAuthStateListener(listener)
+          } catch (_: Exception) {
+          }
+          onDispose {
+            try {
+              Firebase.auth.removeAuthStateListener(listener)
+            } catch (_: Exception) {
+            }
+          }
         }
       }
 
