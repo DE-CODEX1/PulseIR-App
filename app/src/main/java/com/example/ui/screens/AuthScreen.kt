@@ -25,7 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
@@ -134,7 +134,7 @@ fun AuthScreen(
         Box(
           modifier = Modifier
             .fillMaxWidth()
-            .height(175.dp)
+            .height(170.dp)
             .clip(RoundedCornerShape(24.dp)),
         ) {
           Image(
@@ -239,6 +239,91 @@ fun AuthScreen(
                   infoMessage = null
                 },
                 modifier = Modifier.weight(1f),
+              )
+            }
+
+            // Primary 1-Tap Google Button (Zero Typing for both Sign In & Create Account)
+            Button(
+              onClick = {
+                if (isBusy) return@Button
+                errorMessage = null
+                infoMessage = null
+                isBusy = true
+                scope.launch {
+                  val result = GoogleAuthHelper.signInWithGoogle(context)
+                  result.onSuccess { user ->
+                    saveUserToFirestore(
+                      user = user,
+                      loginMethod = "google",
+                      isNewUser = isSignUpMode,
+                    )
+                  }
+                  result.onFailure { err ->
+                    if (err !is SignInCancelledException) {
+                      errorMessage = err.localizedMessage ?: "Google authentication failed. Please try again."
+                    }
+                  }
+                  isBusy = false
+                }
+              },
+              enabled = !isBusy && !isAutoChecking,
+              modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .testTag("google_sign_in_button"),
+              shape = RoundedCornerShape(14.dp),
+              colors = ButtonDefaults.buttonColors(
+                containerColor = colorScheme.primary,
+                contentColor = colorScheme.onPrimary,
+              ),
+            ) {
+              if (isBusy || isAutoChecking) {
+                CircularProgressIndicator(
+                  modifier = Modifier.size(20.dp),
+                  strokeWidth = 2.dp,
+                  color = colorScheme.onPrimary,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(if (isAutoChecking) "Checking Google account…" else "Connecting Google…")
+              } else {
+                Icon(
+                  imageVector = Icons.Rounded.AccountCircle,
+                  contentDescription = null,
+                  modifier = Modifier.size(22.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                  text = if (isSignUpMode) "Create Account with Google" else "Sign in with Google",
+                  style = MaterialTheme.typography.titleSmall,
+                  fontWeight = FontWeight.Bold,
+                )
+              }
+            }
+
+            // Divider
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+              Box(
+                modifier = Modifier
+                  .weight(1f)
+                  .height(1.dp)
+                  .background(colorScheme.outlineVariant)
+              )
+              Text(
+                text = "OR USE EMAIL",
+                style = MaterialTheme.typography.labelSmall,
+                color = colorScheme.onSurfaceVariant,
+              )
+              Box(
+                modifier = Modifier
+                  .weight(1f)
+                  .height(1.dp)
+                  .background(colorScheme.outlineVariant)
               )
             }
 
@@ -349,20 +434,20 @@ fun AuthScreen(
               }
             }
 
-            // Primary Submit Button (Sign In / Create Account)
-            Button(
+            // Secondary Email Submit Button
+            OutlinedButton(
               onClick = {
-                if (isBusy) return@Button
+                if (isBusy) return@OutlinedButton
                 val cleanName = fullName.trim()
                 val cleanEmail = email.trim()
 
                 if (isSignUpMode && cleanName.isEmpty()) {
                   errorMessage = "Please enter your full name."
-                  return@Button
+                  return@OutlinedButton
                 }
                 if (cleanEmail.isEmpty() || password.length < 6) {
                   errorMessage = "Enter a valid email and at least 6-character password."
-                  return@Button
+                  return@OutlinedButton
                 }
 
                 errorMessage = null
@@ -412,99 +497,12 @@ fun AuthScreen(
               enabled = !isBusy && !isAutoChecking,
               modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp),
-              shape = RoundedCornerShape(14.dp),
-              colors = ButtonDefaults.buttonColors(
-                containerColor = colorScheme.primary,
-                contentColor = colorScheme.onPrimary,
-              ),
-            ) {
-              if (isBusy || isAutoChecking) {
-                CircularProgressIndicator(
-                  modifier = Modifier.size(20.dp),
-                  strokeWidth = 2.dp,
-                  color = colorScheme.onPrimary,
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(if (isAutoChecking) "Checking account…" else "Please wait…")
-              } else {
-                Text(
-                  text = if (isSignUpMode) "Create Account" else "Sign In",
-                  style = MaterialTheme.typography.titleSmall,
-                  fontWeight = FontWeight.SemiBold,
-                )
-              }
-            }
-
-            // Divider
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 2.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-              Box(
-                modifier = Modifier
-                  .weight(1f)
-                  .height(1.dp)
-                  .background(colorScheme.outlineVariant)
-              )
-              Text(
-                text = "OR",
-                style = MaterialTheme.typography.labelSmall,
-                color = colorScheme.onSurfaceVariant,
-              )
-              Box(
-                modifier = Modifier
-                  .weight(1f)
-                  .height(1.dp)
-                  .background(colorScheme.outlineVariant)
-              )
-            }
-
-            // Google Sign-In Button
-            OutlinedButton(
-              onClick = {
-                if (isBusy) return@OutlinedButton
-                errorMessage = null
-                infoMessage = null
-                isBusy = true
-                scope.launch {
-                  val result = GoogleAuthHelper.signInWithGoogle(context)
-                  result.onSuccess {
-                    Firebase.auth.currentUser?.let { user ->
-                      saveUserToFirestore(
-                        user = user,
-                        loginMethod = "google",
-                        isNewUser = false,
-                      )
-                    }
-                  }
-                  result.onFailure { err ->
-                    if (err !is SignInCancelledException) {
-                      errorMessage = err.localizedMessage ?: "Google Sign-In failed. Please try again."
-                    }
-                  }
-                  isBusy = false
-                }
-              },
-              enabled = !isBusy && !isAutoChecking,
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-                .testTag("google_sign_in_button"),
+                .height(48.dp),
               shape = RoundedCornerShape(14.dp),
               border = BorderStroke(1.dp, colorScheme.outline),
             ) {
-              Icon(
-                imageVector = Icons.Rounded.CloudDone,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-              )
-              Spacer(modifier = Modifier.width(10.dp))
               Text(
-                text = stringResource(R.string.auth_google_sign_in),
+                text = if (isSignUpMode) "Create Account with Email" else "Sign In with Email",
                 style = MaterialTheme.typography.titleSmall,
               )
             }
@@ -566,6 +564,8 @@ private suspend fun saveUserToFirestore(
         ?: "PulseIR User"
 
       val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+      val isFirstTimeAccount = isNewUser ||
+        (user.metadata?.let { it.creationTimestamp == it.lastSignInTimestamp } == true)
 
       val userData = hashMapOf<String, Any>(
         "uid" to user.uid,
@@ -576,7 +576,7 @@ private suspend fun saveUserToFirestore(
         "lastLoginAt" to FieldValue.serverTimestamp(),
       )
 
-      if (isNewUser) {
+      if (isFirstTimeAccount) {
         userData["createdAt"] = FieldValue.serverTimestamp()
       }
 
