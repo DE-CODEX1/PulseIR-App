@@ -46,6 +46,7 @@ jobs:
             git commit -m "chore: save permanent release keystore [skip ci]"
             git push
           fi
+          keytool -list -v -keystore my-upload-key.jks -storepass PulseIR123 -alias upload | grep -E "SHA1:|SHA256:" || true
 
       - name: Build Release APK
         env:
