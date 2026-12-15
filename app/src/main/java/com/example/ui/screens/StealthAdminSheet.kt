@@ -24,6 +24,8 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,6 +53,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
@@ -78,7 +81,8 @@ fun StealthPinPromptDialog(
   onVerified: () -> Unit,
   onDismiss: () -> Unit,
 ) {
-  var pinInput by remember { mutableStateOf("") }
+  var passwordInput by remember { mutableStateOf("") }
+  var passwordVisible by remember { mutableStateOf(false) }
   var isWrong by remember { mutableStateOf(false) }
 
   AlertDialog(
@@ -93,17 +97,23 @@ fun StealthPinPromptDialog(
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
-          value = pinInput,
+          value = passwordInput,
           onValueChange = {
-            if (it.length <= 6) {
-              pinInput = it
-              isWrong = false
-            }
+            passwordInput = it
+            isWrong = false
           },
           singleLine = true,
-          placeholder = { Text("••••") },
-          visualTransformation = PasswordVisualTransformation(),
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+          placeholder = { Text("Enter key") },
+          trailingIcon = {
+            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+              Icon(
+                imageVector = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                contentDescription = null,
+              )
+            }
+          },
+          visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
           isError = isWrong,
           shape = RoundedCornerShape(12.dp),
           modifier = Modifier.fillMaxWidth(),
@@ -120,11 +130,11 @@ fun StealthPinPromptDialog(
     confirmButton = {
       Button(
         onClick = {
-          if (pinInput == SECRET_ROOT_PIN) {
+          if (passwordInput == SECRET_ROOT_PASSWORD) {
             onVerified()
           } else {
             isWrong = true
-            pinInput = ""
+            passwordInput = ""
           }
         }
       ) {
@@ -210,7 +220,6 @@ fun StealthAdminSheet(
         .padding(horizontal = 16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      // Disguised Header (Only you recognize SYS-TELEMETRY // ROOT)
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -251,7 +260,6 @@ fun StealthAdminSheet(
         }
       }
 
-      // Live Stats Cards
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -273,7 +281,6 @@ fun StealthAdminSheet(
         )
       }
 
-      // Search Bar
       OutlinedTextField(
         value = searchQuery,
         onValueChange = { searchQuery = it },
