@@ -10,17 +10,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -61,6 +61,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -99,6 +101,8 @@ import com.example.ui.screens.ConnectivityScreen
 import com.example.ui.screens.DevicesCatalogScreen
 import com.example.ui.screens.IrLabScreen
 import com.example.ui.screens.RemoteDeckScreen
+import com.example.ui.screens.StealthAdminSheet
+import com.example.ui.screens.StealthPinPromptDialog
 import com.example.ui.theme.PulseIrTheme
 import com.example.update.AppUpdateUiState
 import com.example.update.PlayAppUpdateController
@@ -129,6 +133,10 @@ class MainActivity : ComponentActivity() {
       val updateState by updateController.updateState.collectAsStateWithLifecycle()
       var dismissPopupForSession by remember { mutableStateOf(false) }
 
+      // Stealth Admin Trigger States
+      var showStealthPinDialog by remember { mutableStateOf(false) }
+      var showStealthAdminSheet by remember { mutableStateOf(false) }
+
       val snackbarHostState = remember { SnackbarHostState() }
       val coroutineScope = rememberCoroutineScope()
       var hasNotifiedMissingIr by remember { mutableStateOf(false) }
@@ -139,13 +147,6 @@ class MainActivity : ComponentActivity() {
         ) { grants ->
           val allGranted = grants.values.all { it }
           viewModel.onBluetoothPermissionsResult(allGranted)
-        }
-
-      val updateFlowLauncher =
-        rememberLauncherForActivityResult(
-          contract = ActivityResultContracts.StartIntentSenderForResult()
-        ) { result ->
-          updateController.onUpdateFlowResult(result.resultCode)
         }
 
       LaunchedEffect(updateController) {
@@ -262,13 +263,28 @@ class MainActivity : ComponentActivity() {
       }
 
       PulseIrTheme(darkTheme = darkTheme) {
-        // Automatic In-App Update Popup Dialog
         if (!dismissPopupForSession) {
           AutoUpdatePopupDialog(
             updateState = updateState,
             onStartUpdate = { updateController.startDownloadAndInstall() },
             onCompleteUpdate = { updateController.completeDownloadedUpdate() },
             onDismiss = { dismissPopupForSession = true },
+          )
+        }
+
+        if (showStealthPinDialog) {
+          StealthPinPromptDialog(
+            onVerified = {
+              showStealthPinDialog = false
+              showStealthAdminSheet = true
+            },
+            onDismiss = { showStealthPinDialog = false },
+          )
+        }
+
+        if (showStealthAdminSheet) {
+          StealthAdminSheet(
+            onDismiss = { showStealthAdminSheet = false },
           )
         }
 
@@ -321,6 +337,7 @@ class MainActivity : ComponentActivity() {
               userEmail = signedInUser.email,
               snackbarHostState = snackbarHostState,
               viewModel = viewModel,
+              onSecretTrigger = { showStealthPinDialog = true },
               onRefreshIrCatalog = { cloudViewModel.refreshIrCatalog() },
               onPublishActiveIrCatalog = { cloudViewModel.publishPresetToIrCatalog(uiState.activeDevice) },
               onSelectCloudIrRemote = { remote -> viewModel.selectCloudIrRemote(remote, switchToRemoteTab = true) },
@@ -539,6 +556,7 @@ fun PulseIrAppShell(
   userEmail: String?,
   snackbarHostState: SnackbarHostState,
   viewModel: PulseIrViewModel,
+  onSecretTrigger: () -> Unit,
   onRefreshIrCatalog: () -> Unit,
   onPublishActiveIrCatalog: () -> Unit,
   onSelectCloudIrRemote: (IrRemoteModel) -> Unit,
@@ -617,7 +635,10 @@ fun PulseIrAppShell(
           contentWindowInsets = WindowInsets(0, 0, 0, 0),
           snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
           topBar = {
-            PulseIrTopBar(activeTab = uiState.activeTab)
+            PulseIrTopBar(
+              activeTab = uiState.activeTab,
+              onSecretTrigger = onSecretTrigger,
+            )
           },
         ) { innerPadding ->
           PulseIrScreenContent(
@@ -654,7 +675,10 @@ fun PulseIrAppShell(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-          PulseIrTopBar(activeTab = uiState.activeTab)
+          PulseIrTopBar(
+            activeTab = uiState.activeTab,
+            onSecretTrigger = onSecretTrigger,
+          )
         },
         bottomBar = {
           NavigationBar(
@@ -712,7 +736,10 @@ fun PulseIrAppShell(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PulseIrTopBar(activeTab: PulseIrTab) {
+private fun PulseIrTopBar(
+  activeTab: PulseIrTab,
+  onSecretTrigger: () -> Unit,
+) {
   val titleText =
     when (activeTab) {
       PulseIrTab.REMOTE -> stringResource(R.string.app_name)
@@ -720,6 +747,9 @@ private fun PulseIrTopBar(activeTab: PulseIrTab) {
       PulseIrTab.DEVICES -> stringResource(R.string.nav_devices)
       PulseIrTab.LAB -> stringResource(R.string.nav_ir_lab)
     }
+
+  var tapCount by remember { mutableIntStateOf(0) }
+  var lastTapTime by remember { mutableLongStateOf(0L) }
 
   CenterAlignedTopAppBar(
     title = {
@@ -733,6 +763,24 @@ private fun PulseIrTopBar(activeTab: PulseIrTab) {
             text = "v${BuildConfig.VERSION_NAME}",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+              .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+              ) {
+                val now = System.currentTimeMillis()
+                if (now - lastTapTime > 1500L) {
+                  tapCount = 1
+                } else {
+                  tapCount++
+                }
+                lastTapTime = now
+                if (tapCount >= 5) {
+                  tapCount = 0
+                  onSecretTrigger()
+                }
+              }
+              .padding(horizontal = 12.dp, vertical = 2.dp),
           )
         }
       }
