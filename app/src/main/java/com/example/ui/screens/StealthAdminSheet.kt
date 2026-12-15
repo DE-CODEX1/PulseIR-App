@@ -61,8 +61,8 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.tasks.await
 
-// Apnar secret 4-digit PIN (chaile ekhane change korte paren)
-private const val SECRET_ROOT_PIN = "7410"
+// Ekhane "boss123" muche apnar nijer pochondomoto jekono word password likhun
+private const val SECRET_ROOT_PASSWORD = "Suvo1983#"
 
 data class TelemetryUserRecord(
   val uid: String,
