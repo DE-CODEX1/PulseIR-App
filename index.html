@@ -415,39 +415,34 @@
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
-    // Official release / store link opened automatically after account creation
     const APP_RELEASE_URL = "https://github.com/DE-CODEX1/PulseIR-App/releases";
 
-    // Paste your Firebase Web App config from Firebase Console -> Project Settings
     const firebaseConfig = {
-      apiKey: "YOUR_FIREBASE_API_KEY",
-      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT_ID.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      apiKey: "AIzaSyB1Bp6E-thVks98Uaze4UeVFb46DF_C2PI",
+      authDomain: "cobalt-deck-482404-g9.firebaseapp.com",
+      projectId: "cobalt-deck-482404-g9",
+      storageBucket: "cobalt-deck-482404-g9.firebasestorage.app",
+      messagingSenderId: "410449115606",
+      appId: "1:410449115606:web:0ec132f3092c6ceb99cfbd",
+      measurementId: "G-XS3447Q5J6"
     };
 
-    const isConfigured = !firebaseConfig.apiKey.startsWith("YOUR_");
-    let auth = null;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     let currentUser = null;
 
-    if (isConfigured) {
-      const app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      onAuthStateChanged(auth, (user) => {
-        currentUser = user;
-        const statusEl = document.getElementById("userStatus");
-        const triggerBtn = document.getElementById("downloadTrigger");
-        if (user) {
-          statusEl.textContent = `Signed in as ${user.displayName || user.email}`;
-          triggerBtn.textContent = "Open PulseIR Download Page";
-        } else {
-          statusEl.textContent = "";
-          triggerBtn.textContent = "Download PulseIR App";
-        }
-      });
-    }
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      const statusEl = document.getElementById("userStatus");
+      const triggerBtn = document.getElementById("downloadTrigger");
+      if (user) {
+        statusEl.textContent = `Signed in as ${user.displayName || user.email}`;
+        triggerBtn.textContent = "Open PulseIR Download Page";
+      } else {
+        statusEl.textContent = "";
+        triggerBtn.textContent = "Download PulseIR App";
+      }
+    });
 
     const modal = document.getElementById("authModal");
     const downloadTrigger = document.getElementById("downloadTrigger");
@@ -511,13 +506,6 @@
       const email = document.getElementById("userEmail").value.trim();
       const pass = document.getElementById("userPass").value;
 
-      if (!isConfigured) {
-        // Local fallback until Firebase Web keys are pasted
-        localStorage.setItem("pulseir_web_user", JSON.stringify({ name, email }));
-        proceedToAppRelease();
-        return;
-      }
-
       submitAuth.disabled = true;
       authMsg.className = "msg";
       authMsg.textContent = mode === "signup" ? "Creating your account..." : "Signing in...";
@@ -539,11 +527,6 @@
     });
 
     googleBtn.addEventListener("click", async () => {
-      if (!isConfigured) {
-        authMsg.className = "msg error";
-        authMsg.textContent = "Add your Firebase Web Config in index.html to enable Google Sign-In.";
-        return;
-      }
       try {
         const provider = new GoogleAuthProvider();
         await signInWithPopup(auth, provider);
@@ -554,7 +537,6 @@
       }
     });
 
-    // Brand search directory
     const brands = [
       ["Samsung", "TV / AC"], ["LG", "TV / AC"], ["Sony Bravia", "TV / Audio"], ["Mi / Xiaomi", "TV"],
       ["Redmi", "TV"], ["OnePlus", "TV"], ["Realme", "TV"], ["Vu", "TV"], ["TCL / iFFALCON", "TV / AC"],
