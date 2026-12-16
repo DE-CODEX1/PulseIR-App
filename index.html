@@ -10,12 +10,13 @@
       --bg: #0b1020;
       --surface: #131b31;
       --surface-2: #1a2542;
-      --border: rgba(148, 163, 184, 0.16);
+      --border: rgba(148, 163, 184, 0.18);
       --text: #f1f5f9;
       --muted: #94a3b8;
       --primary: #38bdf8;
       --primary-dark: #0284c7;
       --accent: #34d399;
+      --danger: #f87171;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -25,6 +26,7 @@
       line-height: 1.6;
     }
     a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; }
     .container { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
     header {
@@ -55,13 +57,10 @@
       background: var(--primary);
       box-shadow: 0 0 12px var(--primary);
     }
-    .nav-links { display: flex; gap: 16px; font-size: 0.9rem; color: var(--muted); }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 0.9rem; color: var(--muted); }
     .nav-links a:hover { color: var(--text); }
 
-    .hero {
-      padding: 60px 0 44px;
-      text-align: center;
-    }
+    .hero { padding: 60px 0 44px; text-align: center; }
     .pill {
       display: inline-block;
       padding: 6px 14px;
@@ -96,34 +95,33 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 13px 24px;
+      gap: 8px;
+      padding: 14px 26px;
       border-radius: 12px;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
+      transition: transform 0.15s ease;
     }
+    .btn:active { transform: scale(0.98); }
     .btn-primary {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #04101f;
+      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.25);
     }
     .btn-secondary {
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
     }
+    .user-badge {
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: var(--accent);
+    }
 
     section { padding: 38px 0; }
-    .sec-title {
-      font-size: 1.6rem;
-      font-weight: 800;
-      margin-bottom: 8px;
-      text-align: center;
-    }
-    .sec-sub {
-      text-align: center;
-      color: var(--muted);
-      margin-bottom: 26px;
-      font-size: 0.95rem;
-    }
+    .sec-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 8px; text-align: center; }
+    .sec-sub { text-align: center; color: var(--muted); margin-bottom: 26px; font-size: 0.95rem; }
 
     .grid {
       display: grid;
@@ -167,11 +165,7 @@
       outline: none;
     }
     .search-input:focus { border-color: var(--primary); }
-    .brand-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .brand-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
       padding: 6px 12px;
       border-radius: 999px;
@@ -180,6 +174,96 @@
       font-size: 0.84rem;
     }
     .chip span { color: var(--primary); font-size: 0.74rem; margin-left: 4px; }
+
+    /* Auth Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 22px;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--surface-2);
+      color: var(--muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+    }
+    .modal h2 { font-size: 1.35rem; margin-bottom: 6px; }
+    .modal p.sub { font-size: 0.88rem; color: var(--muted); margin-bottom: 18px; }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 9px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #04101f;
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--primary); }
+    .full-btn { width: 100%; margin-top: 6px; }
+    .divider {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 14px 0;
+    }
+    .msg {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      text-align: center;
+      min-height: 20px;
+    }
+    .msg.error { color: var(--danger); }
+    .msg.success { color: var(--accent); }
 
     footer {
       border-top: 1px solid var(--border);
@@ -224,9 +308,12 @@
         PulseIR turns your Android smartphone into a fast universal remote with a smart Auto-Matcher, cloud remote sync, and a built-in IR Lab.
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="#brands">Explore 62+ Supported Brands</a>
-        <a class="btn btn-secondary" href="privacy.html">Privacy Policy</a>
+        <button id="downloadTrigger" class="btn btn-primary" type="button">
+          Download PulseIR App
+        </button>
+        <a class="btn btn-secondary" href="#brands">Browse 62+ Brands</a>
       </div>
+      <div id="userStatus" class="user-badge"></div>
     </section>
 
     <section id="features">
@@ -246,7 +333,7 @@
         <div class="card">
           <div class="tag">CLOUD SYNC</div>
           <h3>Save &amp; Sync Remotes</h3>
-          <p>Sign in with Google or Email to back up your saved remotes and browse community presets in the Cloud IR Catalog.</p>
+          <p>Use the same account on web and mobile to back up your saved remotes and browse community presets.</p>
         </div>
         <div class="card">
           <div class="tag">IR LAB</div>
@@ -266,6 +353,45 @@
     </section>
   </main>
 
+  <!-- Create Account / Sign In Modal -->
+  <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <button id="closeModal" class="close-btn" type="button" aria-label="Close">×</button>
+      <h2 id="modalTitle">Create Account to Download</h2>
+      <p class="sub" id="modalSub">Create a free PulseIR account first—your download page will open automatically right after.</p>
+
+      <div class="tabs">
+        <button id="tabSignup" class="tab-btn active" type="button">Create Account</button>
+        <button id="tabLogin" class="tab-btn" type="button">Sign In</button>
+      </div>
+
+      <form id="authForm">
+        <div class="field" id="nameField">
+          <label for="userName">Full Name</label>
+          <input id="userName" type="text" placeholder="Enter your name" />
+        </div>
+        <div class="field">
+          <label for="userEmail">Email Address</label>
+          <input id="userEmail" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="userPass">Password (min 6 characters)</label>
+          <input id="userPass" type="password" placeholder="••••••••" minlength="6" required />
+        </div>
+        <button id="submitAuth" class="btn btn-primary full-btn" type="submit">
+          Create Account &amp; Continue
+        </button>
+      </form>
+
+      <div class="divider">OR</div>
+      <button id="googleBtn" class="btn btn-secondary full-btn" type="button">
+        Continue with Google
+      </button>
+
+      <div id="authMsg" class="msg"></div>
+    </div>
+  </div>
+
   <footer>
     <div class="container">
       <div class="footer-links">
@@ -277,7 +403,158 @@
     </div>
   </footer>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      updateProfile,
+      GoogleAuthProvider,
+      signInWithPopup,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+
+    // Official release / store link opened automatically after account creation
+    const APP_RELEASE_URL = "https://github.com/DE-CODEX1/PulseIR-App/releases";
+
+    // Paste your Firebase Web App config from Firebase Console -> Project Settings
+    const firebaseConfig = {
+      apiKey: "YOUR_FIREBASE_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const isConfigured = !firebaseConfig.apiKey.startsWith("YOUR_");
+    let auth = null;
+    let currentUser = null;
+
+    if (isConfigured) {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        const statusEl = document.getElementById("userStatus");
+        const triggerBtn = document.getElementById("downloadTrigger");
+        if (user) {
+          statusEl.textContent = `Signed in as ${user.displayName || user.email}`;
+          triggerBtn.textContent = "Open PulseIR Download Page";
+        } else {
+          statusEl.textContent = "";
+          triggerBtn.textContent = "Download PulseIR App";
+        }
+      });
+    }
+
+    const modal = document.getElementById("authModal");
+    const downloadTrigger = document.getElementById("downloadTrigger");
+    const closeModal = document.getElementById("closeModal");
+    const tabSignup = document.getElementById("tabSignup");
+    const tabLogin = document.getElementById("tabLogin");
+    const nameField = document.getElementById("nameField");
+    const modalTitle = document.getElementById("modalTitle");
+    const submitAuth = document.getElementById("submitAuth");
+    const authForm = document.getElementById("authForm");
+    const googleBtn = document.getElementById("googleBtn");
+    const authMsg = document.getElementById("authMsg");
+
+    let mode = "signup";
+
+    function setMode(newMode) {
+      mode = newMode;
+      authMsg.textContent = "";
+      if (mode === "signup") {
+        tabSignup.classList.add("active");
+        tabLogin.classList.remove("active");
+        nameField.style.display = "block";
+        modalTitle.textContent = "Create Account to Download";
+        submitAuth.textContent = "Create Account & Continue";
+      } else {
+        tabLogin.classList.add("active");
+        tabSignup.classList.remove("active");
+        nameField.style.display = "none";
+        modalTitle.textContent = "Sign In to Download";
+        submitAuth.textContent = "Sign In & Continue";
+      }
+    }
+
+    function proceedToAppRelease() {
+      authMsg.className = "msg success";
+      authMsg.innerHTML = `Account verified! Opening download page... <br><a href="${APP_RELEASE_URL}" style="text-decoration:underline;">Tap here if not redirected</a>`;
+      setTimeout(() => {
+        window.location.href = APP_RELEASE_URL;
+      }, 900);
+    }
+
+    downloadTrigger.addEventListener("click", () => {
+      if (currentUser) {
+        window.location.href = APP_RELEASE_URL;
+        return;
+      }
+      setMode("signup");
+      modal.classList.add("open");
+    });
+
+    closeModal.addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("open");
+    });
+    tabSignup.addEventListener("click", () => setMode("signup"));
+    tabLogin.addEventListener("click", () => setMode("login"));
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("userName").value.trim();
+      const email = document.getElementById("userEmail").value.trim();
+      const pass = document.getElementById("userPass").value;
+
+      if (!isConfigured) {
+        // Local fallback until Firebase Web keys are pasted
+        localStorage.setItem("pulseir_web_user", JSON.stringify({ name, email }));
+        proceedToAppRelease();
+        return;
+      }
+
+      submitAuth.disabled = true;
+      authMsg.className = "msg";
+      authMsg.textContent = mode === "signup" ? "Creating your account..." : "Signing in...";
+
+      try {
+        if (mode === "signup") {
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          if (name) await updateProfile(cred.user, { displayName: name });
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+        proceedToAppRelease();
+      } catch (err) {
+        authMsg.className = "msg error";
+        authMsg.textContent = err.message.replace("Firebase:", "").trim();
+      } finally {
+        submitAuth.disabled = false;
+      }
+    });
+
+    googleBtn.addEventListener("click", async () => {
+      if (!isConfigured) {
+        authMsg.className = "msg error";
+        authMsg.textContent = "Add your Firebase Web Config in index.html to enable Google Sign-In.";
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        proceedToAppRelease();
+      } catch (err) {
+        authMsg.className = "msg error";
+        authMsg.textContent = err.message.replace("Firebase:", "").trim();
+      }
+    });
+
+    // Brand search directory
     const brands = [
       ["Samsung", "TV / AC"], ["LG", "TV / AC"], ["Sony Bravia", "TV / Audio"], ["Mi / Xiaomi", "TV"],
       ["Redmi", "TV"], ["OnePlus", "TV"], ["Realme", "TV"], ["Vu", "TV"], ["TCL / iFFALCON", "TV / AC"],
