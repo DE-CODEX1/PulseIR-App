@@ -100,9 +100,7 @@
       border-radius: 12px;
       font-weight: 700;
       font-size: 0.96rem;
-      transition: transform 0.15s ease;
     }
-    .btn:active { transform: scale(0.98); }
     .btn-primary {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #04101f;
@@ -113,11 +111,7 @@
       border: 1px solid var(--border);
       color: var(--text);
     }
-    .user-badge {
-      margin-top: 14px;
-      font-size: 0.84rem;
-      color: var(--accent);
-    }
+    .user-badge { margin-top: 14px; font-size: 0.84rem; color: var(--accent); }
 
     section { padding: 38px 0; }
     .sec-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 8px; text-align: center; }
@@ -164,7 +158,6 @@
       margin-bottom: 16px;
       outline: none;
     }
-    .search-input:focus { border-color: var(--primary); }
     .brand-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
       padding: 6px 12px;
@@ -175,7 +168,6 @@
     }
     .chip span { color: var(--primary); font-size: 0.74rem; margin-left: 4px; }
 
-    /* Auth Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -196,7 +188,6 @@
       border-radius: 20px;
       padding: 26px 22px;
       position: relative;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
     .close-btn {
       position: absolute;
@@ -227,17 +218,9 @@
       font-weight: 700;
       font-size: 0.88rem;
     }
-    .tab-btn.active {
-      background: var(--primary);
-      color: #04101f;
-    }
+    .tab-btn.active { background: var(--primary); color: #04101f; }
     .field { margin-bottom: 12px; }
-    .field label {
-      display: block;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
+    .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
     .field input {
       width: 100%;
       padding: 12px 14px;
@@ -248,20 +231,9 @@
       font-size: 0.94rem;
       outline: none;
     }
-    .field input:focus { border-color: var(--primary); }
     .full-btn { width: 100%; margin-top: 6px; }
-    .divider {
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin: 14px 0;
-    }
-    .msg {
-      margin-top: 12px;
-      font-size: 0.84rem;
-      text-align: center;
-      min-height: 20px;
-    }
+    .divider { text-align: center; font-size: 0.78rem; color: var(--muted); margin: 14px 0; }
+    .msg { margin-top: 12px; font-size: 0.84rem; text-align: center; min-height: 20px; }
     .msg.error { color: var(--danger); }
     .msg.success { color: var(--accent); }
 
@@ -273,13 +245,7 @@
       color: var(--muted);
       font-size: 0.86rem;
     }
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 18px;
-      margin-bottom: 10px;
-    }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin-bottom: 10px; }
     .footer-links a { color: var(--primary); }
   </style>
 </head>
@@ -287,10 +253,7 @@
 
   <header>
     <div class="container nav">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <span>PulseIR</span>
-      </div>
+      <div class="brand"><span class="brand-dot"></span><span>PulseIR</span></div>
       <nav class="nav-links">
         <a href="https://de-codex1.github.io/">Home</a>
         <a href="#features">Features</a>
@@ -304,13 +267,9 @@
     <section class="hero">
       <div class="pill">IR Blaster • Wi-Fi HTTP • Bluetooth BLE</div>
       <h1>Control Your TV, AC, DTH &amp; Fan From One App</h1>
-      <p>
-        PulseIR turns your Android smartphone into a fast universal remote with a smart Auto-Matcher, cloud remote sync, and a built-in IR Lab.
-      </p>
+      <p>PulseIR turns your Android smartphone into a fast universal remote with a smart Auto-Matcher, cloud remote sync, and a built-in IR Lab.</p>
       <div class="cta-row">
-        <button id="downloadTrigger" class="btn btn-primary" type="button">
-          Download PulseIR App
-        </button>
+        <button id="downloadTrigger" class="btn btn-primary" type="button">Download PulseIR App</button>
         <a class="btn btn-secondary" href="#brands">Browse 62+ Brands</a>
       </div>
       <div id="userStatus" class="user-badge"></div>
@@ -320,26 +279,10 @@
       <h2 class="sec-title">Key Features</h2>
       <p class="sec-sub">Built for fast everyday appliance control across multiple hardware modes.</p>
       <div class="grid">
-        <div class="card">
-          <div class="tag">SMART MATCHER</div>
-          <h3>"Try Next Code" Auto-Matcher</h3>
-          <p>Select your brand, test Power, and switch between NEC, Samsung, Sony, Panasonic, and RC5 code sets in seconds.</p>
-        </div>
-        <div class="card">
-          <div class="tag">3 MODES</div>
-          <h3>IR, Wi-Fi &amp; Bluetooth BLE</h3>
-          <p>Use your phone's IR emitter offline, or control local Wi-Fi smart relays/switches and Bluetooth Low Energy lights.</p>
-        </div>
-        <div class="card">
-          <div class="tag">CLOUD SYNC</div>
-          <h3>Save &amp; Sync Remotes</h3>
-          <p>Use the same account on web and mobile to back up your saved remotes and browse community presets.</p>
-        </div>
-        <div class="card">
-          <div class="tag">IR LAB</div>
-          <h3>Pronto Hex &amp; Raw Signals</h3>
-          <p>Transmit custom Pronto Hex or Raw IR timing arrays, inspect carrier frequencies, and replay recent commands.</p>
-        </div>
+        <div class="card"><div class="tag">SMART MATCHER</div><h3>"Try Next Code" Auto-Matcher</h3><p>Select your brand, test Power, and switch between NEC, Samsung, Sony, Panasonic, and RC5 code sets in seconds.</p></div>
+        <div class="card"><div class="tag">3 MODES</div><h3>IR, Wi-Fi &amp; Bluetooth BLE</h3><p>Use your phone's IR emitter offline, or control local Wi-Fi smart relays/switches and Bluetooth Low Energy lights.</p></div>
+        <div class="card"><div class="tag">CLOUD SYNC</div><h3>Save &amp; Sync Remotes</h3><p>Use the same account on web and mobile to back up your saved remotes and browse community presets.</p></div>
+        <div class="card"><div class="tag">IR LAB</div><h3>Pronto Hex &amp; Raw Signals</h3><p>Transmit custom Pronto Hex or Raw IR timing arrays, inspect carrier frequencies, and replay recent commands.</p></div>
       </div>
     </section>
 
@@ -353,18 +296,15 @@
     </section>
   </main>
 
-  <!-- Create Account / Sign In Modal -->
   <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal">
       <button id="closeModal" class="close-btn" type="button" aria-label="Close">×</button>
       <h2 id="modalTitle">Create Account to Download</h2>
-      <p class="sub" id="modalSub">Create a free PulseIR account first—your download page will open automatically right after.</p>
-
+      <p class="sub">Create a free PulseIR account first—your download page will open automatically right after.</p>
       <div class="tabs">
         <button id="tabSignup" class="tab-btn active" type="button">Create Account</button>
         <button id="tabLogin" class="tab-btn" type="button">Sign In</button>
       </div>
-
       <form id="authForm">
         <div class="field" id="nameField">
           <label for="userName">Full Name</label>
@@ -378,16 +318,10 @@
           <label for="userPass">Password (min 6 characters)</label>
           <input id="userPass" type="password" placeholder="••••••••" minlength="6" required />
         </div>
-        <button id="submitAuth" class="btn btn-primary full-btn" type="submit">
-          Create Account &amp; Continue
-        </button>
+        <button id="submitAuth" class="btn btn-primary full-btn" type="submit">Create Account &amp; Continue</button>
       </form>
-
       <div class="divider">OR</div>
-      <button id="googleBtn" class="btn btn-secondary full-btn" type="button">
-        Continue with Google
-      </button>
-
+      <button id="googleBtn" class="btn btn-secondary full-btn" type="button">Continue with Google</button>
       <div id="authMsg" class="msg"></div>
     </div>
   </div>
@@ -403,49 +337,11 @@
     </div>
   </footer>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import {
-      getAuth,
-      createUserWithEmailAndPassword,
-      signInWithEmailAndPassword,
-      updateProfile,
-      GoogleAuthProvider,
-      signInWithPopup,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-
-    const APP_RELEASE_URL = "https://github.com/DE-CODEX1/PulseIR-App/releases";
-
-    const firebaseConfig = {
-      // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-  apiKey: "AIzaSyB1Bp6E-chVKs90Uaze4UeVFb46DF_C2PI",
-  authDomain: "cobalt-deck-482404-g9.firebaseapp.com",
-  projectId: "cobalt-deck-482404-g9",
-  storageBucket: "cobalt-deck-482404-g9.firebasestorage.app",
-  messagingSenderId: "418449115656",
-  appId: "1:418449115656:web:8ec132f3092c5ceb99dfbd",
-  measurementId: "G-XG3447Q5JG"
-};
-      
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    let currentUser = null;
-
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      const statusEl = document.getElementById("userStatus");
-      const triggerBtn = document.getElementById("downloadTrigger");
-      if (user) {
-        statusEl.textContent = `Signed in as ${user.displayName || user.email}`;
-        triggerBtn.textContent = "Open PulseIR Download Page";
-      } else {
-        statusEl.textContent = "";
-        triggerBtn.textContent = "Download PulseIR App";
-      }
-    });
+  <!-- UI & Modal Script -->
+  <script>
+    window.APP_RELEASE_URL = "https://github.com/DE-CODEX1/PulseIR-App/releases";
+    window.currentUser = null;
+    window.authMode = "signup";
 
     const modal = document.getElementById("authModal");
     const downloadTrigger = document.getElementById("downloadTrigger");
@@ -455,16 +351,12 @@
     const nameField = document.getElementById("nameField");
     const modalTitle = document.getElementById("modalTitle");
     const submitAuth = document.getElementById("submitAuth");
-    const authForm = document.getElementById("authForm");
-    const googleBtn = document.getElementById("googleBtn");
     const authMsg = document.getElementById("authMsg");
 
-    let mode = "signup";
-
     function setMode(newMode) {
-      mode = newMode;
+      window.authMode = newMode;
       authMsg.textContent = "";
-      if (mode === "signup") {
+      if (newMode === "signup") {
         tabSignup.classList.add("active");
         tabLogin.classList.remove("active");
         nameField.style.display = "block";
@@ -479,17 +371,9 @@
       }
     }
 
-    function proceedToAppRelease() {
-      authMsg.className = "msg success";
-      authMsg.innerHTML = `Account verified! Opening download page... <br><a href="${APP_RELEASE_URL}" style="text-decoration:underline;">Tap here if not redirected</a>`;
-      setTimeout(() => {
-        window.location.href = APP_RELEASE_URL;
-      }, 900);
-    }
-
     downloadTrigger.addEventListener("click", () => {
-      if (currentUser) {
-        window.location.href = APP_RELEASE_URL;
+      if (window.currentUser) {
+        window.location.href = window.APP_RELEASE_URL;
         return;
       }
       setMode("signup");
@@ -497,24 +381,98 @@
     });
 
     closeModal.addEventListener("click", () => modal.classList.remove("open"));
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) modal.classList.remove("open");
-    });
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
     tabSignup.addEventListener("click", () => setMode("signup"));
     tabLogin.addEventListener("click", () => setMode("login"));
+
+    const brands = [
+      ["Samsung", "TV / AC"], ["LG", "TV / AC"], ["Sony Bravia", "TV / Audio"], ["Mi / Xiaomi", "TV"],
+      ["Redmi", "TV"], ["OnePlus", "TV"], ["Realme", "TV"], ["Vu", "TV"], ["TCL / iFFALCON", "TV / AC"],
+      ["Hisense", "TV"], ["Panasonic", "TV / AC"], ["Philips", "TV / Audio"], ["Toshiba", "TV"],
+      ["Sharp", "TV"], ["Haier", "TV / AC"], ["Motorola", "TV"], ["Nokia", "TV"], ["Acer", "TV"],
+      ["Thomson / Kodak", "TV"], ["Blaupunkt", "TV"], ["Onida", "TV"], ["Videocon", "TV"],
+      ["Micromax", "TV"], ["BPL", "TV"], ["Sansui", "TV"], ["Croma / MarQ", "TV / AC"],
+      ["Voltas", "AC"], ["Daikin", "AC"], ["Blue Star", "AC"], ["Lloyd", "AC"], ["Carrier", "AC"],
+      ["Hitachi", "AC"], ["Whirlpool", "AC"], ["Godrej", "AC"], ["O General", "AC"],
+      ["Tata Play", "DTH"], ["Airtel Digital TV", "DTH"], ["Dish TV", "DTH"], ["Videocon d2h", "DTH"],
+      ["Sun Direct", "DTH"], ["Jio STB", "DTH"], ["DD Free Dish", "DTH"], ["Hathway / DEN / GTPL", "Cable"],
+      ["Atomberg", "BLDC Fan"], ["Orient Electric", "Fan"], ["Crompton Energion", "Fan"],
+      ["Usha / Havells", "Fan"], ["Symphony", "Cooler"], ["Bajaj / Kenstar", "Cooler"],
+      ["JBL", "Soundbar"], ["boAt Aavante", "Soundbar"], ["Zebronics", "Audio"],
+      ["Epson", "Projector"], ["BenQ / Wanbo", "Projector"], ["RGB LED Strip", "Lighting"]
+    ];
+    const chipsEl = document.getElementById("brandChips");
+    const searchEl = document.getElementById("brandSearch");
+    function render(filter = "") {
+      const q = filter.trim().toLowerCase();
+      chipsEl.innerHTML = brands
+        .filter(([name, cat]) => !q || name.toLowerCase().includes(q) || cat.toLowerCase().includes(q))
+        .map(([name, cat]) => `<div class="chip">${name} <span>${cat}</span></div>`)
+        .join("");
+    }
+    searchEl.addEventListener("input", (e) => render(e.target.value));
+    render();
+  </script>
+
+  <!-- Firebase Auth Module -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      updateProfile,
+      GoogleAuthProvider,
+      signInWithPopup,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB1Bp6E-chVKs90Uaze4UeVFb46DF_C2PI",
+      authDomain: "cobalt-deck-482404-g9.firebaseapp.com",
+      projectId: "cobalt-deck-482404-g9",
+      storageBucket: "cobalt-deck-482404-g9.firebasestorage.app",
+      messagingSenderId: "418449115656",
+      appId: "1:418449115656:web:8ec132f3092c5ceb99dfbd",
+      measurementId: "G-XG3447Q5JG"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const authForm = document.getElementById("authForm");
+    const googleBtn = document.getElementById("googleBtn");
+    const submitAuth = document.getElementById("submitAuth");
+    const authMsg = document.getElementById("authMsg");
+
+    onAuthStateChanged(auth, (user) => {
+      window.currentUser = user;
+      const statusEl = document.getElementById("userStatus");
+      const triggerBtn = document.getElementById("downloadTrigger");
+      if (user) {
+        statusEl.textContent = `Signed in as ${user.displayName || user.email}`;
+        triggerBtn.textContent = "Open PulseIR Download Page";
+      } else {
+        statusEl.textContent = "";
+        triggerBtn.textContent = "Download PulseIR App";
+      }
+    });
+
+    function proceedToAppRelease() {
+      authMsg.className = "msg success";
+      authMsg.innerHTML = `Account verified! Opening download page... <br><a href="${window.APP_RELEASE_URL}" style="text-decoration:underline;">Tap here if not redirected</a>`;
+      setTimeout(() => { window.location.href = window.APP_RELEASE_URL; }, 900);
+    }
 
     authForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("userName").value.trim();
       const email = document.getElementById("userEmail").value.trim();
       const pass = document.getElementById("userPass").value;
-
       submitAuth.disabled = true;
       authMsg.className = "msg";
-      authMsg.textContent = mode === "signup" ? "Creating your account..." : "Signing in...";
-
+      authMsg.textContent = window.authMode === "signup" ? "Creating your account..." : "Signing in...";
       try {
-        if (mode === "signup") {
+        if (window.authMode === "signup") {
           const cred = await createUserWithEmailAndPassword(auth, email, pass);
           if (name) await updateProfile(cred.user, { displayName: name });
         } else {
@@ -539,37 +497,6 @@
         authMsg.textContent = err.message.replace("Firebase:", "").trim();
       }
     });
-
-    const brands = [
-      ["Samsung", "TV / AC"], ["LG", "TV / AC"], ["Sony Bravia", "TV / Audio"], ["Mi / Xiaomi", "TV"],
-      ["Redmi", "TV"], ["OnePlus", "TV"], ["Realme", "TV"], ["Vu", "TV"], ["TCL / iFFALCON", "TV / AC"],
-      ["Hisense", "TV"], ["Panasonic", "TV / AC"], ["Philips", "TV / Audio"], ["Toshiba", "TV"],
-      ["Sharp", "TV"], ["Haier", "TV / AC"], ["Motorola", "TV"], ["Nokia", "TV"], ["Acer", "TV"],
-      ["Thomson / Kodak", "TV"], ["Blaupunkt", "TV"], ["Onida", "TV"], ["Videocon", "TV"],
-      ["Micromax", "TV"], ["BPL", "TV"], ["Sansui", "TV"], ["Croma / MarQ", "TV / AC"],
-      ["Voltas", "AC"], ["Daikin", "AC"], ["Blue Star", "AC"], ["Lloyd", "AC"], ["Carrier", "AC"],
-      ["Hitachi", "AC"], ["Whirlpool", "AC"], ["Godrej", "AC"], ["O General", "AC"],
-      ["Tata Play", "DTH"], ["Airtel Digital TV", "DTH"], ["Dish TV", "DTH"], ["Videocon d2h", "DTH"],
-      ["Sun Direct", "DTH"], ["Jio STB", "DTH"], ["DD Free Dish", "DTH"], ["Hathway / DEN / GTPL", "Cable"],
-      ["Atomberg", "BLDC Fan"], ["Orient Electric", "Fan"], ["Crompton Energion", "Fan"],
-      ["Usha / Havells", "Fan"], ["Symphony", "Cooler"], ["Bajaj / Kenstar", "Cooler"],
-      ["JBL", "Soundbar"], ["boAt Aavante", "Soundbar"], ["Zebronics", "Audio"],
-      ["Epson", "Projector"], ["BenQ / Wanbo", "Projector"], ["RGB LED Strip", "Lighting"]
-    ];
-
-    const chipsEl = document.getElementById("brandChips");
-    const searchEl = document.getElementById("brandSearch");
-
-    function render(filter = "") {
-      const q = filter.trim().toLowerCase();
-      chipsEl.innerHTML = brands
-        .filter(([name, cat]) => !q || name.toLowerCase().includes(q) || cat.toLowerCase().includes(q))
-        .map(([name, cat]) => `<div class="chip">${name} <span>${cat}</span></div>`)
-        .join("");
-    }
-
-    searchEl.addEventListener("input", (e) => render(e.target.value));
-    render();
   </script>
 </body>
 </html>
