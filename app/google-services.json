@@ -51,6 +51,51 @@
       },
       "oauth_client": [
         {
+          "client_id": "418449115656-cfaomru6tq608oka5nr4publjgg215bl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.universalirremote",
+            "certificate_hash": "1e46a5c017a48f90cf16b779bab5ba0cd6e2c68e"
+          }
+        },
+        {
+          "client_id": "418449115656-nib9akic2v4ro9mmrqo3ojgkfrvlhjgf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCe12E61zgc-Mf-v0RDEm045W1bpDFFvCc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "418449115656-nib9akic2v4ro9mmrqo3ojgkfrvlhjgf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:418449115656:android:cedc37a9692e5bce99dfbd",
+        "android_client_info": {
+          "package_name": "com.pulseir.remote"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "418449115656-iphr67fifjti2qcer78hk43211p0iv08.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.pulseir.remote",
+            "certificate_hash": "1e46a5c017a48f90cf16b779bab5ba0cd6e2c68e"
+          }
+        },
+        {
           "client_id": "418449115656-nib9akic2v4ro9mmrqo3ojgkfrvlhjgf.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -73,4 +118,4 @@
     }
   ],
   "configuration_version": "1"
-}
+          }
