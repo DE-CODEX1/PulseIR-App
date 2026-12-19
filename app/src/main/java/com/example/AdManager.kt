@@ -13,9 +13,9 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 
-// Google Official Test IDs (App Live hole real AdMob ID diye replace korben)
-const val TEST_BANNER_AD_ID = "ca-app-pub-3940256099942544/6300978111"
-const val TEST_REWARDED_AD_ID = "ca-app-pub-3940256099942544/5224354917"
+// Real Google AdMob IDs
+const val BANNER_AD_ID = "ca-app-pub-3724943860644770/4426699588"
+const val REWARDED_AD_ID = "ca-app-pub-3724943860644770/8413532796"
 
 @Composable
 fun BannerAdView(modifier: Modifier = Modifier) {
@@ -24,7 +24,7 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     factory = { context ->
       AdView(context).apply {
         setAdSize(AdSize.BANNER)
-        adUnitId = TEST_BANNER_AD_ID
+        adUnitId = BANNER_AD_ID
         loadAd(AdRequest.Builder().build())
       }
     },
@@ -37,7 +37,7 @@ object RewardedAdHelper {
   fun load(context: Context) {
     RewardedAd.load(
       context,
-      TEST_REWARDED_AD_ID,
+      REWARDED_AD_ID,
       AdRequest.Builder().build(),
       object : RewardedAdLoadCallback() {
         override fun onAdLoaded(ad: RewardedAd) {
