@@ -113,6 +113,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -268,6 +269,35 @@ class MainActivity : ComponentActivity() {
         }
       }
 
+      // Real-time Pro License Status (pro_licenses/{email})
+      var isPro by remember { mutableStateOf(false) }
+
+      DisposableEffect(isFirebaseReady, currentUser?.email) {
+        val email = currentUser?.email?.lowercase()
+        if (!isFirebaseReady || email.isNullOrEmpty()) {
+          isPro = false
+          onDispose {}
+        } else {
+          val registration = try {
+            FirebaseFirestore.getInstance()
+              .collection("pro_licenses")
+              .document(email)
+              .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                  isPro = false
+                  return@addSnapshotListener
+                }
+                isPro = snapshot?.exists() == true && snapshot.getBoolean("isPro") == true
+              }
+          } catch (_: Exception) {
+            null
+          }
+          onDispose {
+            registration?.remove()
+          }
+        }
+      }
+
       PulseIrTheme(darkTheme = darkTheme) {
         if (!dismissPopupForSession) {
           AutoUpdatePopupDialog(
@@ -341,6 +371,7 @@ class MainActivity : ComponentActivity() {
               uiState = uiState,
               updateState = updateState,
               currentUserId = uid,
+              isPro = isPro,
               cloudState = cloudState,
               isCloudSaving = isCloudSaving,
               cloudIrCatalogState = cloudIrCatalogState,
@@ -561,6 +592,7 @@ fun PulseIrAppShell(
   uiState: PulseIrUiState,
   updateState: AppUpdateUiState,
   currentUserId: String,
+  isPro: Boolean,
   cloudState: CloudRemotesUiState,
   isCloudSaving: Boolean,
   cloudIrCatalogState: CloudIrCatalogUiState,
@@ -660,6 +692,7 @@ fun PulseIrAppShell(
             uiState = uiState,
             updateState = updateState,
             currentUserId = currentUserId,
+            isPro = isPro,
             cloudState = cloudState,
             isCloudSaving = isCloudSaving,
             cloudIrCatalogState = cloudIrCatalogState,
@@ -723,6 +756,7 @@ fun PulseIrAppShell(
           uiState = uiState,
           updateState = updateState,
           currentUserId = currentUserId,
+          isPro = isPro,
           cloudState = cloudState,
           isCloudSaving = isCloudSaving,
           cloudIrCatalogState = cloudIrCatalogState,
@@ -825,6 +859,7 @@ private fun PulseIrScreenContent(
   uiState: PulseIrUiState,
   updateState: AppUpdateUiState,
   currentUserId: String,
+  isPro: Boolean,
   cloudState: CloudRemotesUiState,
   isCloudSaving: Boolean,
   cloudIrCatalogState: CloudIrCatalogUiState,
