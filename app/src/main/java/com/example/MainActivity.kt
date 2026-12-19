@@ -1,5 +1,7 @@
 package com.example
 
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -114,6 +116,7 @@ import com.example.ui.screens.UniversalIrMatcherSheet
 import com.example.ui.theme.PulseIrTheme
 import com.example.update.AppUpdateUiState
 import com.example.update.PlayAppUpdateController
+import com.google.android.gms.ads.MobileAds
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
@@ -133,6 +136,8 @@ class MainActivity : ComponentActivity() {
     } catch (_: Exception) {
     }
     enableEdgeToEdge()
+    MobileAds.initialize(this) {}
+    RewardedAdHelper.load(this)
     setContent {
       val context = LocalContext.current
       val lifecycleOwner = LocalLifecycleOwner.current
@@ -282,6 +287,11 @@ class MainActivity : ComponentActivity() {
       // Real-time Pro License Listener (pro_licenses/{email})
       var isPro by remember { mutableStateOf(false) }
 
+      // 24-Hour Rewarded Ad Pro Trial State
+      val prefs = remember { context.getSharedPreferences("pulseir_prefs", Context.MODE_PRIVATE) }
+      var tempProUntil by remember { mutableLongStateOf(prefs.getLong("temp_pro_until", 0L)) }
+      val hasActivePro = isPro || tempProUntil > System.currentTimeMillis()
+
       DisposableEffect(isFirebaseReady, currentUser?.email) {
         val email = currentUser?.email?.lowercase()
         if (!isFirebaseReady || email.isNullOrEmpty()) {
@@ -358,6 +368,26 @@ class MainActivity : ComponentActivity() {
               showProUpgradeDialog = false
               openPaymentPage()
             },
+            onWatchAdClick = {
+              val activity = context as? Activity ?: return@ProUpgradeDialog
+              RewardedAdHelper.show(
+                activity = activity,
+                onRewardEarned = {
+                  val unlockUntil = System.currentTimeMillis() + (24 * 60 * 60 * 1000L)
+                  prefs.edit().putLong("temp_pro_until", unlockUntil).apply()
+                  tempProUntil = unlockUntil
+                  showProUpgradeDialog = false
+                  coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Pro unlocked for 24 hours!")
+                  }
+                },
+                onNotReady = {
+                  coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Ad loading... try again in a few seconds.")
+                  }
+                },
+              )
+            },
             onDismiss = { showProUpgradeDialog = false },
           )
         }
@@ -403,7 +433,7 @@ class MainActivity : ComponentActivity() {
               uiState = uiState,
               updateState = updateState,
               currentUserId = uid,
-              isPro = isPro,
+              isPro = hasActivePro,
               cloudState = cloudState,
               isCloudSaving = isCloudSaving,
               cloudIrCatalogState = cloudIrCatalogState,
@@ -414,7 +444,7 @@ class MainActivity : ComponentActivity() {
               viewModel = viewModel,
               onSecretTrigger = { showStealthPinDialog = true },
               onOpenUniversalHub = {
-                if (isPro) {
+                if (hasActivePro) {
                   showUniversalHubSheet = true
                 } else {
                   showProUpgradeDialog = true
@@ -502,6 +532,7 @@ class MainActivity : ComponentActivity() {
 private fun ProUpgradeDialog(
   userEmail: String?,
   onUpgradeClick: () -> Unit,
+  onWatchAdClick: () -> Unit,
   onDismiss: () -> Unit,
 ) {
   AlertDialog(
@@ -532,6 +563,9 @@ private fun ProUpgradeDialog(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
           )
+        }
+        TextButton(onClick = onWatchAdClick) {
+          Text("Watch Ad – Try Pro Free for 24h")
         }
       }
     },
@@ -1143,6 +1177,10 @@ private fun PulseIrScreenContent(
           }
         }
       }
+    }
+
+    if (!isPro) {
+      BannerAdView()
     }
   }
 }
