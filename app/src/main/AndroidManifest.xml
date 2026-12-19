@@ -46,10 +46,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication">
 
-        <!-- Google AdMob App ID (Test ID — App Live hole real ID diye replace korben) -->
+        <!-- Google AdMob App ID (Real Production ID) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-3724943860644770~3492376519" />
 
         <activity
             android:name=".MainActivity"
