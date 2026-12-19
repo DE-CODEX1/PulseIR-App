@@ -22,11 +22,11 @@ jobs:
 
       - name: Calculate Auto Version
         run: |
-          PATCH_NUM=$((GITHUB_RUN_NUMBER - 14))
+          PATCH_NUM=$((GITHUB_RUN_NUMBER - 13))
           if [ "$PATCH_NUM" -lt 1 ]; then
             PATCH_NUM=1
           fi
-          VER_CODE=$((GITHUB_RUN_NUMBER + 10))
+          VER_CODE=$((GITHUB_RUN_NUMBER + 15))
           VER_NAME="1.0.${PATCH_NUM}"
           echo "APP_VERSION_CODE=$VER_CODE" >> $GITHUB_ENV
           echo "APP_VERSION_NAME=$VER_NAME" >> $GITHUB_ENV
