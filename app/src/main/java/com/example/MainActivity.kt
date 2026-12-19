@@ -1,5 +1,7 @@
 package com.example
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -33,10 +35,12 @@ import androidx.compose.material.icons.outlined.SettingsRemote
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.DevicesOther
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -77,6 +81,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -116,6 +121,8 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
+private const val CASHFREE_PRO_PAYMENT_URL = "https://payments.cashfree.com/forms/pulseir-pro"
+
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -143,6 +150,9 @@ class MainActivity : ComponentActivity() {
 
       // 62-Brand Universal Device Hub & Smart Matcher State
       var showUniversalHubSheet by remember { mutableStateOf(false) }
+
+      // Pro Upgrade Dialog State
+      var showProUpgradeDialog by remember { mutableStateOf(false) }
 
       val snackbarHostState = remember { SnackbarHostState() }
       val coroutineScope = rememberCoroutineScope()
@@ -269,7 +279,7 @@ class MainActivity : ComponentActivity() {
         }
       }
 
-      // Real-time Pro License Status (pro_licenses/{email})
+      // Real-time Pro License Listener (pro_licenses/{email})
       var isPro by remember { mutableStateOf(false) }
 
       DisposableEffect(isFirebaseReady, currentUser?.email) {
@@ -294,6 +304,17 @@ class MainActivity : ComponentActivity() {
           }
           onDispose {
             registration?.remove()
+          }
+        }
+      }
+
+      val openPaymentPage: () -> Unit = {
+        try {
+          val intent = Intent(Intent.ACTION_VIEW, Uri.parse(CASHFREE_PRO_PAYMENT_URL))
+          context.startActivity(intent)
+        } catch (_: Exception) {
+          coroutineScope.launch {
+            snackbarHostState.showSnackbar("Unable to open payment link.")
           }
         }
       }
@@ -327,6 +348,17 @@ class MainActivity : ComponentActivity() {
         if (showUniversalHubSheet) {
           UniversalIrMatcherSheet(
             onDismiss = { showUniversalHubSheet = false },
+          )
+        }
+
+        if (showProUpgradeDialog) {
+          ProUpgradeDialog(
+            userEmail = currentUser?.email,
+            onUpgradeClick = {
+              showProUpgradeDialog = false
+              openPaymentPage()
+            },
+            onDismiss = { showProUpgradeDialog = false },
           )
         }
 
@@ -381,7 +413,14 @@ class MainActivity : ComponentActivity() {
               snackbarHostState = snackbarHostState,
               viewModel = viewModel,
               onSecretTrigger = { showStealthPinDialog = true },
-              onOpenUniversalHub = { showUniversalHubSheet = true },
+              onOpenUniversalHub = {
+                if (isPro) {
+                  showUniversalHubSheet = true
+                } else {
+                  showProUpgradeDialog = true
+                }
+              },
+              onRequestProUpgrade = { showProUpgradeDialog = true },
               onRefreshIrCatalog = { cloudViewModel.refreshIrCatalog() },
               onPublishActiveIrCatalog = { cloudViewModel.publishPresetToIrCatalog(uiState.activeDevice) },
               onSelectCloudIrRemote = { remote -> viewModel.selectCloudIrRemote(remote, switchToRemoteTab = true) },
@@ -454,6 +493,116 @@ class MainActivity : ComponentActivity() {
             )
           }
         }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ProUpgradeDialog(
+  userEmail: String?,
+  onUpgradeClick: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    icon = {
+      Icon(
+        imageVector = Icons.Rounded.WorkspacePremium,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(36.dp),
+      )
+    },
+    title = {
+      Text(
+        text = "Unlock PulseIR Pro — ₹99",
+        fontWeight = FontWeight.Bold,
+      )
+    },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+          text = "One-time lifetime upgrade to unlock:\n• 62-Brand Universal Device Hub & Smart Matcher\n• Full IR Lab (Pronto/RAW codes & custom carrier Hz)",
+          style = MaterialTheme.typography.bodyMedium,
+        )
+        if (!userEmail.isNullOrEmpty()) {
+          Text(
+            text = "Important: Pay using your logged-in email:\n$userEmail",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
+      }
+    },
+    confirmButton = {
+      Button(onClick = onUpgradeClick) {
+        Text("Upgrade ₹99")
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text("Later")
+      }
+    },
+  )
+}
+
+@Composable
+private fun ProLockedScreen(
+  featureName: String,
+  userEmail: String?,
+  onUpgradeClick: () -> Unit,
+) {
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .padding(24.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Icon(
+        imageVector = Icons.Rounded.Lock,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(48.dp),
+      )
+      Text(
+        text = "$featureName is a Pro Feature",
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+      )
+      Text(
+        text = "Upgrade to PulseIR Pro for ₹99 (one-time lifetime) to unlock $featureName and the 62-Brand Universal Device Hub.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+      )
+      if (!userEmail.isNullOrEmpty()) {
+        Text(
+          text = "Use email: $userEmail during checkout",
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.primary,
+          textAlign = TextAlign.Center,
+        )
+      }
+      Button(
+        onClick = onUpgradeClick,
+        modifier = Modifier.padding(top = 8.dp),
+      ) {
+        Icon(
+          imageVector = Icons.Rounded.WorkspacePremium,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+        Text(
+          text = "  Upgrade Now — ₹99",
+          fontWeight = FontWeight.SemiBold,
+        )
       }
     }
   }
@@ -603,6 +752,7 @@ fun PulseIrAppShell(
   viewModel: PulseIrViewModel,
   onSecretTrigger: () -> Unit,
   onOpenUniversalHub: () -> Unit,
+  onRequestProUpgrade: () -> Unit,
   onRefreshIrCatalog: () -> Unit,
   onPublishActiveIrCatalog: () -> Unit,
   onSelectCloudIrRemote: (IrRemoteModel) -> Unit,
@@ -683,6 +833,7 @@ fun PulseIrAppShell(
           topBar = {
             PulseIrTopBar(
               activeTab = uiState.activeTab,
+              isPro = isPro,
               onSecretTrigger = onSecretTrigger,
               onOpenUniversalHub = onOpenUniversalHub,
             )
@@ -700,6 +851,7 @@ fun PulseIrAppShell(
             userDisplayName = userDisplayName,
             userEmail = userEmail,
             viewModel = viewModel,
+            onRequestProUpgrade = onRequestProUpgrade,
             onRefreshIrCatalog = onRefreshIrCatalog,
             onPublishActiveIrCatalog = onPublishActiveIrCatalog,
             onSelectCloudIrRemote = onSelectCloudIrRemote,
@@ -725,6 +877,7 @@ fun PulseIrAppShell(
         topBar = {
           PulseIrTopBar(
             activeTab = uiState.activeTab,
+            isPro = isPro,
             onSecretTrigger = onSecretTrigger,
             onOpenUniversalHub = onOpenUniversalHub,
           )
@@ -764,6 +917,7 @@ fun PulseIrAppShell(
           userDisplayName = userDisplayName,
           userEmail = userEmail,
           viewModel = viewModel,
+          onRequestProUpgrade = onRequestProUpgrade,
           onRefreshIrCatalog = onRefreshIrCatalog,
           onPublishActiveIrCatalog = onPublishActiveIrCatalog,
           onSelectCloudIrRemote = onSelectCloudIrRemote,
@@ -788,6 +942,7 @@ fun PulseIrAppShell(
 @Composable
 private fun PulseIrTopBar(
   activeTab: PulseIrTab,
+  isPro: Boolean,
   onSecretTrigger: () -> Unit,
   onOpenUniversalHub: () -> Unit,
 ) {
@@ -806,7 +961,7 @@ private fun PulseIrTopBar(
     title = {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-          text = titleText,
+          text = if (isPro && activeTab == PulseIrTab.REMOTE) "$titleText PRO" else titleText,
           style = MaterialTheme.typography.titleLarge,
         )
         if (activeTab == PulseIrTab.REMOTE) {
@@ -840,7 +995,7 @@ private fun PulseIrTopBar(
       if (activeTab == PulseIrTab.REMOTE || activeTab == PulseIrTab.DEVICES) {
         IconButton(onClick = onOpenUniversalHub) {
           Icon(
-            imageVector = Icons.Rounded.AutoFixHigh,
+            imageVector = if (isPro) Icons.Rounded.AutoFixHigh else Icons.Rounded.WorkspacePremium,
             contentDescription = "62-Brand Universal Device Hub",
             tint = MaterialTheme.colorScheme.primary,
           )
@@ -867,6 +1022,7 @@ private fun PulseIrScreenContent(
   userDisplayName: String?,
   userEmail: String?,
   viewModel: PulseIrViewModel,
+  onRequestProUpgrade: () -> Unit,
   onRefreshIrCatalog: () -> Unit,
   onPublishActiveIrCatalog: () -> Unit,
   onSelectCloudIrRemote: (IrRemoteModel) -> Unit,
@@ -955,27 +1111,37 @@ private fun PulseIrScreenContent(
           onTestPower = { preset -> viewModel.pressRemoteKey(RemoteKey.POWER, targetDevice = preset) },
           onTogglePin = { id -> viewModel.togglePinDevice(id) },
         )
-        PulseIrTab.LAB -> IrLabScreen(
-          uiState = uiState,
-          updateState = updateState,
-          userDisplayName = userDisplayName,
-          userEmail = userEmail,
-          onSignOut = onSignOut,
-          onCheckForUpdate = onCheckForUpdate,
-          onStartUpdate = onStartUpdate,
-          onCompleteUpdate = onCompleteUpdate,
-          onRefreshHardware = { viewModel.refreshHardwareInfo() },
-          onCustomInputChange = { viewModel.updateCustomInputText(it) },
-          onCarrierChange = { viewModel.updateCustomCarrierHz(it) },
-          onLoadSamplePronto = { viewModel.loadSamplePronto() },
-          onLoadSampleRaw = { viewModel.loadSampleRaw() },
-          onTransmitCustom = { viewModel.transmitCustomInput() },
-          onReplayEvent = { event -> viewModel.replayEvent(event) },
-          onClearHistory = { viewModel.clearHistory() },
-          onToggleHaptics = { viewModel.setHapticsEnabled(it) },
-          onToggleRepeatBoost = { viewModel.setRepeatBoostEnabled(it) },
-          onToggleDarkTheme = { viewModel.setDarkThemeEnabled(it) },
-        )
+        PulseIrTab.LAB -> {
+          if (isPro) {
+            IrLabScreen(
+              uiState = uiState,
+              updateState = updateState,
+              userDisplayName = userDisplayName,
+              userEmail = userEmail,
+              onSignOut = onSignOut,
+              onCheckForUpdate = onCheckForUpdate,
+              onStartUpdate = onStartUpdate,
+              onCompleteUpdate = onCompleteUpdate,
+              onRefreshHardware = { viewModel.refreshHardwareInfo() },
+              onCustomInputChange = { viewModel.updateCustomInputText(it) },
+              onCarrierChange = { viewModel.updateCustomCarrierHz(it) },
+              onLoadSamplePronto = { viewModel.loadSamplePronto() },
+              onLoadSampleRaw = { viewModel.loadSampleRaw() },
+              onTransmitCustom = { viewModel.transmitCustomInput() },
+              onReplayEvent = { event -> viewModel.replayEvent(event) },
+              onClearHistory = { viewModel.clearHistory() },
+              onToggleHaptics = { viewModel.setHapticsEnabled(it) },
+              onToggleRepeatBoost = { viewModel.setRepeatBoostEnabled(it) },
+              onToggleDarkTheme = { viewModel.setDarkThemeEnabled(it) },
+            )
+          } else {
+            ProLockedScreen(
+              featureName = "IR Lab",
+              userEmail = userEmail,
+              onUpgradeClick = onRequestProUpgrade,
+            )
+          }
+        }
       }
     }
   }
