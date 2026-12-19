@@ -15,8 +15,8 @@ android {
   defaultConfig {
     applicationId = "com.pulseir.remote"
 
-    val dynamicVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
-    val dynamicVersionName = System.getenv("APP_VERSION_NAME") ?: "1.0.0"
+    val dynamicVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 2
+    val dynamicVersionName = System.getenv("APP_VERSION_NAME") ?: "1.0.1"
 
     minSdk = 24
     targetSdk = 36
