@@ -396,6 +396,24 @@ class MainActivity : ComponentActivity() {
         if (signedInUser == null) {
           AuthScreen()
         } else {
+          // First-time Onboarding Guide (Free vs Pro Mode)
+          var showOnboardingGuide by remember(hasActivePro) {
+            mutableStateOf(!OnboardingPrefs.hasSeenGuide(context, hasActivePro))
+          }
+
+          if (showOnboardingGuide) {
+            AppOnboardingDialog(
+              isPro = hasActivePro,
+              onDismiss = {
+                OnboardingPrefs.markGuideSeen(context, hasActivePro)
+                showOnboardingGuide = false
+              },
+              onUpgradeClick = {
+                showProUpgradeDialog = true
+              },
+            )
+          }
+
           val uid = signedInUser.uid
           key(uid) {
             val appContext = context.applicationContext
